@@ -12,7 +12,7 @@ PAOS is split across three repos:
 
 ## Features
 
-Full list: [`FEATURES.md`](FEATURES.md).
+Full list: [`docs/FEATURES.md`](docs/FEATURES.md).
 
 **Finance**
 - Accounts, transactions (income, expense, transfer) and a hierarchical category tree
@@ -72,14 +72,18 @@ backend/
   alembic/             Database migrations
   tests/               pytest suite
 deploy/                deploy.sh and backup-db.sh for the VPS
-docs/                  Deployment guide, runbook, roadmap, audits
+docs/                  All documentation: features, design, roadmap, deployment, change log, audits
 .github/workflows/     ci.yml and deploy.yml
 docker-compose.yml     Local development stack
 docker-compose.prod.yml  Production stack
 run.sh                 One-command local start
 ```
 
-Each side has its own rules: [`frontend/CLAUDE.md`](frontend/CLAUDE.md) and [`backend/CLAUDE.md`](backend/CLAUDE.md). [`AGENTS.md`](AGENTS.md) is the working agreement for AI tools, and [`PROGRESS.md`](PROGRESS.md) is the change log.
+Each side has its own rules: [`frontend/CLAUDE.md`](frontend/CLAUDE.md) and [`backend/CLAUDE.md`](backend/CLAUDE.md). [`AGENTS.md`](AGENTS.md) is the working agreement for AI tools, and [`docs/PROGRESS.md`](docs/PROGRESS.md) is the change log.
+
+## Documentation
+
+All docs live in [`docs/`](docs/). Start with the index: [`docs/README.md`](docs/README.md).
 
 ## Setup and run
 

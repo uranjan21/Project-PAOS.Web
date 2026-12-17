@@ -1,7 +1,7 @@
 # AGENTS.md — frontend
 
 > The repo-wide working agreement is in the root `AGENTS.md` — read it first.
-> **The mandatory end-of-session `PROGRESS.md` entry applies here too.**
+> **The mandatory end-of-session `docs/PROGRESS.md` entry applies here too.**
 
 ## Read before writing frontend code
 

@@ -6,7 +6,7 @@ There is no charging, no subscription, no Stripe, no module entitlement, no plan
 gating, and no AI usage metering anywhere in the product. Do not implement
 anything from the version of this document that used to live here, and do not
 reintroduce these concepts from the historical entries in `CLAUDE.md` or
-`PROGRESS.md` — those are a build log, not a spec.
+`docs/PROGRESS.md` — those are a build log, not a spec.
 
 ## What replaced it
 
@@ -58,4 +58,4 @@ re-deriving the paid product.
   facts-only path for users with no key. They must never raise or retry-storm.
 
 Historical context for how the paid model was designed lives in the
-`CLAUDE.md` / `PROGRESS.md` entries from 2026-06-22 through 2026-08-10.
+`CLAUDE.md` / `docs/PROGRESS.md` entries from 2026-06-22 through 2026-08-10.

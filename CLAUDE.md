@@ -1,7 +1,13 @@
-> **ALL AI tools (Claude/Codex/Antigravity): read `AGENTS.md` first — the end-of-session PROGRESS.md entry is mandatory.**
+> **ALL AI tools (Claude/Codex/Antigravity): read `AGENTS.md` first — the end-of-session docs/PROGRESS.md entry is mandatory.**
 > Business context, decisions & sync: Utsav's AI OS vault → `~/Library/Mobile Documents/com~apple~CloudDocs/2. Workspace/AI OS/04-business/products/control-tower/`
 
 # Project: Control Tower
+
+## Documentation lives in `docs/` (rule, always)
+
+- Every document for this repo goes in `docs/`: plans, specs, architecture notes, audits, runbooks, the change log. Create new docs there, never at the repo root or inside `frontend/` or `backend/`. Frontend-only docs go in `docs/frontend/`.
+- `README.md` stays at the root as the entry point and links to `docs/`. `docs/README.md` is the index: update it whenever you add, move or remove a doc.
+- Exceptions, because tools read them at fixed paths: `README.md`, `CLAUDE.md`, `AGENTS.md`, package READMEs, and skill files under `.claude/`.
 
 ## Where the rules live (restructured 2026-07-28)
 
@@ -53,7 +59,7 @@ Project - Control Tower/            # repo root (git)
 ├── .github/workflows/          # ci.yml + deploy.yml (GitHub requires this path)
 ├── docker-compose.yml          # local dev (project name pinned to `control-tower`)
 ├── docker-compose.prod.yml     # VPS stack (project `control-tower-prod`)
-├── CLAUDE.md · AGENTS.md · PROGRESS.md · FEATURES.md · SYSTEM_DESIGN.md
+├── CLAUDE.md · AGENTS.md · docs/PROGRESS.md · docs/FEATURES.md · docs/SYSTEM_DESIGN.md
 ├── run.sh                      # one-shot local dev: db → migrations → backend + shell
 └── .env · .env.example · .env.prod.example
 ```
@@ -130,7 +136,7 @@ docker compose exec backend pytest
 
 ## Recent Updates (2026-08-22, latest — login audit + the Guide page)
 
-Full entry in `PROGRESS.md`.
+Full entry in `docs/PROGRESS.md`.
 
 - **"Remember me" was a checkbox wired to nothing** for as long as the sign-in
   page has existed: `POST /auth/login` had no such field and `_issue_cookie`
@@ -169,7 +175,7 @@ Full entry in `PROGRESS.md`.
 
 ## Recent Updates (2026-08-10 — final pre-ship audit)
 
-Full audit before the first deploy. Detail in `PROGRESS.md`.
+Full audit before the first deploy. Detail in `docs/PROGRESS.md`.
 
 - **The SPA document shipped with no security headers.** `SecurityHeadersMiddleware`
   only decorates `/api/*`; Caddy serves `index.html` and set nothing but
@@ -225,7 +231,7 @@ Full audit before the first deploy. Detail in `PROGRESS.md`.
 
 The global sidebar expanded Settings into the same six entries the page's own
 rail already drew. Utsav asked for the local rail only, plus an audit of the
-sections themselves. Full entry in `PROGRESS.md`.
+sections themselves. Full entry in `docs/PROGRESS.md`.
 
 - **`settings` lost its `subs`.** One list was rendered twice — once by the
   sidebar tree, once by `AreaSettingsPage`'s rail. The rail wins: it sits
@@ -303,7 +309,7 @@ header to match it, with cards and KPIs sharing its corner radius.
 Goals and milestones are set in **Workspace** for every domain. No area carries
 a goals destination, a goal editor or a "Planning" section any more; an area's
 Overview may show read-only progress and nothing else. Full entry in
-`PROGRESS.md`.
+`docs/PROGRESS.md`.
 
 - **Removed:** Finance's `goals` nav sub + `FinancePage` case (old URL redirects
   to Overview via `LEGACY_SECTIONS`), and Finance Settings' **"Planning" group**
@@ -331,7 +337,7 @@ Overview may show read-only progress and nothing else. Full entry in
 ## Recent Updates (2026-08-02, later — canvas-alignment pass: five screenshots → five pages)
 
 Utsav supplied five Claude Design screenshots and asked for the pages to match.
-Detail: `frontend/docs/DC_REDESIGN_IMPLEMENTATION_PLAN.md` §8b, final section.
+Detail: `docs/frontend/DC_REDESIGN_IMPLEMENTATION_PLAN.md` §8b, final section.
 
 - **`PageHeader` is gone from every page; `PageDivider` too.** Content starts
   under the TopBar breadcrumbs, as the canvas draws it. It survives in exactly
@@ -372,7 +378,7 @@ Detail: `frontend/docs/DC_REDESIGN_IMPLEMENTATION_PLAN.md` §8b, final section.
 ## Recent Updates (2026-08-02 — Claude Design redesign: Phase 4 complete, all 34 destinations)
 
 Every destination now renders its Claude Design canvas composition from **live
-data**. Detail + the full departure table: `frontend/docs/DC_REDESIGN_IMPLEMENTATION_PLAN.md`
+data**. Detail + the full departure table: `docs/frontend/DC_REDESIGN_IMPLEMENTATION_PLAN.md`
 §8b. Branch `redesign/phase4-loans`.
 
 - **Pages are data now, not layout.** A page builds a `ModuleSpec[]` from its
@@ -594,7 +600,7 @@ Audited all 8 scheduled agents (power / usefulness / token cost / necessity / fi
 
 ## Recent Updates (2026-07-12 — AI Assistant overhaul: audit → fix → reform)
 
-Full-stack assistant pass (FE/BE/DB/Vault). Detailed ledger row in `docs/WORLD_CLASS_REDESIGN_PLAN.md` §12; execution plan in `~/.claude/plans/audit-my-ai-assistant-async-sundae.md`.
+Full-stack assistant pass (FE/BE/DB/Vault). Detailed ledger row in `docs/frontend/WORLD_CLASS_REDESIGN_PLAN.md` §12; execution plan in `~/.claude/plans/audit-my-ai-assistant-async-sundae.md`.
 
 - **Cross-tenant vault leak CLOSED:** `services/chat/context_builder.py` used to inject the shared vault (master.md / session-log / area context, hardcoded "Utsav") into EVERY user's system prompt, and the 3 vault tools wrote to one shared FS for all tenants. Now all vault access (context + `read_context`/`append_log`/`update_context` + `_append_vault_entry` mirrors, incl. agent write-backs) gates on `services/vault_sync/owner.is_vault_owner` (owner = first user, same rule as the watcher). Non-owners get RAG-only knowledge and a vault-less tool list.
 - **Prompt caching architecture:** system prompt split into byte-stable `STATIC_SYSTEM_BASE/_VAULT` + per-turn `<context>` block (date/name/vault excerpts/RAG) prepended to the LATEST user message only — persisted history stays raw. Anthropic path sends `cache_control` breakpoints (system list-form + last message block, markers moved each tool iteration); OpenAI path benefits from automatic prefix caching. Cache usage logged at both call sites (`chat usage ... cache_read=`/`cached=`). **anthropic SDK bumped 0.34.2 → 0.116.0** (old SDK predates GA cache types).
@@ -627,7 +633,7 @@ Launch config confirmed with user: **billing OFF, public multi-tenant SaaS, mult
 
 ## Recent Updates (2026-07-06 — card audit & consolidation)
 
-Full per-tab card census + dedup pass (findings in `docs/WORLD_CLASS_REDESIGN_PLAN.md` §11.1):
+Full per-tab card census + dedup pass (findings in `docs/frontend/WORLD_CLASS_REDESIGN_PLAN.md` §11.1):
 - **Dashboard:** removed `OverviewInsightCard`'s "Daily Brief" toggle mode — it duplicated the newer persisted `BriefingCard`. `OverviewInsightCard` is now single-purpose "Life Overview" (cross-domain synthesis). Note: internal brief-mode helpers (`briefMutation`, `parseBrief`, `BriefView`, `SegControl`) left in place but unreferenced (tsc `noUnusedLocals:false`) — safe to prune later.
 - **Finance Overview (HomeTab):** dead `FinancialInsights` import (imported, never rendered) → replaced with a rendered `<ForecastWidget domain="finance" />` (forecast previously only on Goals).
 - **Finance Analytics:** removed duplicate "Budget Tracking" card (== Budgets tab "Limits by Category"); replaced with `SubscriptionManagement` — a built-but-never-rendered widget from `AdvancedWidgets.tsx`.
@@ -660,12 +666,12 @@ Full per-tab card census + dedup pass (findings in `docs/WORLD_CLASS_REDESIGN_PL
 - **Both LLM sites metered** (`ai_allowed` + `record_ai_usage`, sources `briefing`/`synergy`) with facts-only fallbacks; briefing honors `deliver_at`+`tz` (zoneinfo) and is idempotent per (user, date).
 - **Backend currently runs LOCALLY, not Docker**: uvicorn on **:8001** (Vite proxies `/api`→127.0.0.1:8001), no `--reload` → kill + relaunch after Python edits. **:8000 is a DIFFERENT project (Ledgr CA-desk)** — never assume it's Control Tower.
 - **Gemini-code review gotchas (recur on any AI-generated code):** literal `\"\"\"` escaped docstrings (SyntaxError — backend won't boot); Tailwind classNames on new pages (Tailwind is removed → renders unstyled; rewrite in styled-components); mock/random data left in "wired" components; Radix idioms (`asChild`/`iconOnly`/`sideOffset`) passed to ledgr-ui's own Popover/Button (breaks tsup DTS build); missing `user_id` scoping/metering. Grep for all of these when validating generated code.
-- Remaining tail tracked in `docs/WORLD_CLASS_REDESIGN_PLAN.md` §12 (⬜ row): Dashboard briefing hero, Settings Briefing/Automations UI, automation trigger engine, Pulse Row, Command Bar 2.0, forecast scheduler job.
+- Remaining tail tracked in `docs/frontend/WORLD_CLASS_REDESIGN_PLAN.md` §12 (⬜ row): Dashboard briefing hero, Settings Briefing/Automations UI, automation trigger engine, Pulse Row, Command Bar 2.0, forecast scheduler job.
 
 ## Recent Updates (2026-07-03)
 
 ### UI/UX audit + R0.1 polish pass + WORLD-CLASS master plan
-- **`docs/WORLD_CLASS_REDESIGN_PLAN.md` is now the forward source of truth** for UI/UX redesign + AI features (Briefing, Synergy Engine, ⌘K Command Bar 2.0, Action Center, Life Heatmap, Weekly Review, Forecasts, automation templates). Phases R0–R5 with per-task files + verify steps; §12 status ledger must be updated every session.
+- **`docs/frontend/WORLD_CLASS_REDESIGN_PLAN.md` is now the forward source of truth** for UI/UX redesign + AI features (Briefing, Synergy Engine, ⌘K Command Bar 2.0, Action Center, Life Heatmap, Weekly Review, Forecasts, automation templates). Phases R0–R5 with per-task files + verify steps; §12 status ledger must be updated every session.
 - **R0.1 shipped:** 12 pill-radius (`999px`) sites → `theme.radii.sm/md` across 8 files (OverviewInsightCard, GreetingHero, RelevantCards, TodaysTimeline, AgentsPage, GuideOverview, PipelineTab, CategoryManager); Transactions view switcher Select → `SegmentedControl size="sm"`; `formatCurrency` negative → `-₹5.94L`; Health "1 days" pluralized; stale "Use the rail" empty-state copy fixed (BodySleepTab/NutritionTab); Finance HomeTab fixed-380px cards → `AnalyticsCell` (auto-height on mobile); Phase-5 WIP `@/components/ui/card`→`ui/Card` casing fix.
 - **New Critical Gotcha — `KpiGrid` (ledgr-ui ≥0.1.9):** `overflow-x: auto` makes overflow-y computed `auto`, so inside a height-constrained flex column the grid silently shrank and vertically clipped KPI values (Health Body & Sleep showed label-only 66px cards). Fixed with `flex-shrink: 0` on `KpiGrid`. Also: after a ledgr-ui reinstall the running Vite dev server keeps serving the OLD optimized dep from memory — **restart the dev server** after `pnpm install`, and note `rm -rf node_modules/@ledgr && pnpm install --force` does NOT re-copy (full `rm -rf node_modules && pnpm install` does).
 - **`theme.radii.xs` exists at runtime (ctTheme) but not in the ledgr-ui radii TS type** — using it fails tsc; use `sm` or extend the type (plan §3.1).

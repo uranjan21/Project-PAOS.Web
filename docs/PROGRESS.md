@@ -1,5 +1,10 @@
 # PROGRESS.md — Session Journal (append-only, newest on top)
 
+## 2026-12-18 — claude-code (README + all docs into docs/)
+- Shipped: root README.md written. All documentation moved into `docs/` (FEATURES, PROGRESS, SYSTEM_DESIGN from the root; frontend/docs/* to docs/frontend/), links fixed, `docs/README.md` index added, docs rule added to CLAUDE.md and AGENTS.md. No code changed. Repo renamed aios-web → project-paos-web.
+- Blockers: the vault's repo-sync spec still reads `PROGRESS.md` at the repo root; it now lives at `docs/PROGRESS.md`. Two code comments (`backend/alembic/versions/dc01_finance_departures.py`, `frontend/packages/ui/src/theme/tokens.ts`) still name the old `frontend/docs/` path.
+- Next: move `backend/` into project-paos-api (Supabase Postgres + Supabase Auth).
+
 ## 2026-08-22 — claude-code (login audit + a Guide page for users)
 
 **Ask.** Audit the login page; build a guide page for users.

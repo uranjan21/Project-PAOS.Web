@@ -643,7 +643,7 @@ rgba-in-shadow 33→27, inline-style 55→30.
 - `frontend/CLAUDE.md` — density rule, pill rule, nav rule (sidebar is no
   longer "top-level links only: no accordions"), AreaTabs rule retired
 - root `CLAUDE.md` — a Recent Updates entry
-- `PROGRESS.md` — mandatory per `AGENTS.md`
+- `docs/PROGRESS.md` — mandatory per `AGENTS.md`
 - memory: `feedback_expressive_design_system.md`, `feedback_ui_radius_and_toggle_style.md`
 
 ---
