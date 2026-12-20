@@ -1,5 +1,5 @@
 # =============================================================================
-# Control Tower — edge config (baked into the web image)
+# PAOS — edge config (baked into the web image)
 #
 # SITE_ADDRESS controls HTTP vs HTTPS and is the ONLY thing you change to go
 # from bare-IP to a real domain:

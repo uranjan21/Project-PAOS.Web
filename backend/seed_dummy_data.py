@@ -667,7 +667,7 @@ async def seed_career(s: AsyncSession, uid):
         ("skill", "Completed DDIA", 64),
         ("win", "Cut dashboard p95 from 3.2s to 700ms", 30),
         ("interview", "Stripe round 1 cleared", 24),
-        ("win", "Control Tower pre-ship audit done", 1),
+        ("win", "PAOS pre-ship audit done", 1),
     ]
     for kind, title, d in events:
         s.add(CareerEvent(user_id=uid, occurred_at=dt_ago(d, 17), event_type=kind, title=title,
@@ -713,7 +713,7 @@ async def seed_workspace(s: AsyncSession, uid):
     from app.models.workspace import Project, Sprint, Task, Milestone, PlanBlock
 
     goals = [
-        MacroGoal(user_id=uid, title="Ship Control Tower to production", category="career",
+        MacroGoal(user_id=uid, title="Ship PAOS to production", category="career",
                   description="Public launch with billing off.", target_date=days_ago(-30),
                   status="active", priority="high"),
         MacroGoal(user_id=uid, title="Cut to 74 kg at 15% body fat", category="health",
@@ -756,7 +756,7 @@ async def seed_workspace(s: AsyncSession, uid):
                         description="Seeded milestone."))
 
     projects = [
-        Project(user_id=uid, name="Control Tower launch", domain="career", goal_id=goals[0].id,
+        Project(user_id=uid, name="PAOS launch", domain="career", goal_id=goals[0].id,
                 status="active", priority="high", color="#c8a449", due_date=days_ago(-30),
                 description="Everything between audit and public launch.", labels="launch,infra"),
         Project(user_id=uid, name="Ledgr v2", domain="career", status="active", priority="medium",

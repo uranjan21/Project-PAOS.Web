@@ -1,4 +1,4 @@
-"""Drop every billing table — Control Tower is free, bring-your-own-API-key.
+"""Drop every billing table — PAOS is free, bring-your-own-API-key.
 
 All charging, subscriptions, Stripe, module entitlements, plan gating, AI credit
 quotas and usage metering were removed from the product on 2026-08-20 by an

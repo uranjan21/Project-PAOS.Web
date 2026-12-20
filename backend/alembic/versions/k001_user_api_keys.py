@@ -1,6 +1,6 @@
 """BYOK: per-user LLM provider API keys.
 
-Control Tower stopped making LLM calls on its own account (2026-08-17). Every
+PAOS stopped making LLM calls on its own account (2026-08-17). Every
 request is now billed to the key its owner supplies, which is what lets the
 product be free with no usage cap. This table holds those keys, Fernet-encrypted
 with TOKEN_ENCRYPTION_KEY.

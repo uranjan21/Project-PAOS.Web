@@ -442,7 +442,7 @@ export function CommandPalette() {
               {isAskMode && (
                 <StreamOutput>
                   {askQuestion
-                    ? <>Press <kbd>↵</kbd> to ask Control Tower: “{askQuestion}”</>
+                    ? <>Press <kbd>↵</kbd> to ask PAOS: “{askQuestion}”</>
                     : 'Type your question after the "?" — it opens in Chat with full access to your data.'}
                 </StreamOutput>
               )}

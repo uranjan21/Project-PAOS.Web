@@ -2,7 +2,7 @@
 > history, backlog) lives in the repo-root `CLAUDE.md`, which always loads too.
 > Frontend rules: `frontend/CLAUDE.md`.
 
-# Backend — Control Tower
+# Backend — PAOS
 
 Python 3.11+ + FastAPI + SQLModel (async SQLAlchemy) + asyncpg, on PostgreSQL 15
 + pgvector. Package manager is **uv**. LLMs via the Anthropic Claude SDK and the

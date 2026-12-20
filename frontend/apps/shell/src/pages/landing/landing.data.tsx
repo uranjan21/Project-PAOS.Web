@@ -40,7 +40,7 @@ export const DOMAINS: DomainCardData[] = [
 ]
 
 export const AI_FEATURES = [
-  { title: 'Auto Transaction Capture', desc: 'Connect Gmail and Control Tower reads your UPI and bank alerts, parses each one, and queues it for a one-tap review into your ledger.' },
+  { title: 'Auto Transaction Capture', desc: 'Connect Gmail and PAOS reads your UPI and bank alerts, parses each one, and queues it for a one-tap review into your ledger.' },
   { title: 'Daily AI Brief', desc: 'Wake up to a personalised summary of your finances, health stats, and upcoming priorities.' },
   { title: 'Spending Anomaly Detection', desc: 'AI flags unusual transactions or overspend before they become a problem.' },
   { title: 'Skill Gap Analysis', desc: 'Point at a target role; get a precise breakdown of the skills to learn next.' },

@@ -110,7 +110,7 @@ export function NotificationsModules() {
         kind: 'controls',
         span: 12,
         title: 'Channels',
-        subtitle: 'How Control Tower reaches you',
+        subtitle: 'How PAOS reaches you',
         icon: Bell,
         rows: [
           {

@@ -1,6 +1,6 @@
 """BYOK key resolution — the single source of every LLM credential.
 
-Control Tower makes no LLM calls on its own account. Each user supplies their
+PAOS makes no LLM calls on its own account. Each user supplies their
 own provider key, it is stored Fernet-encrypted in `user_api_keys`, and every
 call site resolves it through this module.
 

@@ -1,6 +1,6 @@
 """BYOK provider-key management.
 
-Mounted by main.py under `/api/keys`. Control Tower spends nothing on anyone's
+Mounted by main.py under `/api/keys`. PAOS spends nothing on anyone's
 behalf: these are the credentials every LLM call in the product runs on.
 
 Security rules for this module:

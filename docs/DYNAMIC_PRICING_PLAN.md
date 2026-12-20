@@ -1,6 +1,6 @@
 # Dynamic Pricing Plan — RETIRED 2026-08-17
 
-**This plan is dead. Control Tower is free for everyone, bring-your-own-API-key.**
+**This plan is dead. PAOS is free for everyone, bring-your-own-API-key.**
 
 There is no charging, no subscription, no Stripe, no module entitlement, no plan
 gating, and no AI usage metering anywhere in the product. Do not implement

@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # =============================================================================
-# Control Tower — web edge image (built SPA + reverse proxy)
+# PAOS — web edge image (built SPA + reverse proxy)
 #
 # Build context MUST be `frontend/` — the pnpm workspace root
 # (`docker build -f apps/shell/Dockerfile ./frontend` from the repo root) — so

@@ -1,5 +1,11 @@
 # PROGRESS.md — Session Journal (append-only, newest on top)
 
+## 2026-12-20 — claude-code (rename Control Tower → PAOS)
+- Shipped: every user-facing name, title, label, comment and current doc that said "Control Tower" now says PAOS (login, landing, legal pages, onboarding, assistant, settings copy, page title, PWA manifest, push notifications, README, CLAUDE.md files, FEATURES, SYSTEM_DESIGN, ROADMAP, RUNBOOK, plans). Package names: `frontend` → `paos-web`, backend → `paos-backend` (uv.lock updated). `/health` now returns `"service": "paos"`; the data export downloads as `paos-export-<date>.json`; example image names follow the repo (`project-paos-web-backend` / `-web`); the throwaway CI test database is `paos`.
+- Kept on purpose (renaming would cut off existing data or a running deploy): Postgres user/database `control_tower`, Compose project names `control-tower` / `control-tower-prod` (Docker volumes are keyed on them), VPS paths `/opt/control-tower` and `/var/backups/control-tower`, backup file names `control_tower-*.sql.gz`, the `ct-*` agent ids and `@ct/*` import aliases, the `aios_token` cookie. Also kept: the external design file name `Control Tower Redesign.dc.html`, the `support@controltower.dev` address on the legal pages, older dated entries in this journal and the dated audits.
+- Verified: backend 308 passed; frontend `pnpm build`, vitest 81 passed, token-lint clean.
+- Next: Utsav decides whether to move the database, Compose project and server folders to PAOS names (needs a migration step on the server) and which support email the legal pages should show.
+
 ## 2026-12-18 — claude-code (README + all docs into docs/)
 - Shipped: root README.md written. All documentation moved into `docs/` (FEATURES, PROGRESS, SYSTEM_DESIGN from the root; frontend/docs/* to docs/frontend/), links fixed, `docs/README.md` index added, docs rule added to CLAUDE.md and AGENTS.md. No code changed. Repo renamed aios-web → project-paos-web.
 - Blockers: the vault's repo-sync spec still reads `PROGRESS.md` at the repo root; it now lives at `docs/PROGRESS.md`. Two code comments (`backend/alembic/versions/dc01_finance_departures.py`, `frontend/packages/ui/src/theme/tokens.ts`) still name the old `frontend/docs/` path.

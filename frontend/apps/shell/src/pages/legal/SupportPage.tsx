@@ -151,7 +151,7 @@ export function SupportPage() {
         <FaqItem>
           <FaqQuestion>How do I reset my passphrase?</FaqQuestion>
           <FaqAnswer>
-            Currently, since Control Tower operates as a single-user instance that is locally hosted and end-to-end encrypted, password resets must be done directly through your deployment environment configuration. Check the documentation for recovery keys.
+            Currently, since PAOS operates as a single-user instance that is locally hosted and end-to-end encrypted, password resets must be done directly through your deployment environment configuration. Check the documentation for recovery keys.
           </FaqAnswer>
         </FaqItem>
 

@@ -6,7 +6,7 @@ import { Button } from '@ledgr/ui'
 /**
  * The honest successor to `UpgradeWall` (deleted with billing, 2026-08-20).
  *
- * Nothing in Control Tower is paywalled any more, so the only reason an AI
+ * Nothing in PAOS is paywalled any more, so the only reason an AI
  * surface can refuse is that the account has no provider key. The backend says
  * so with **428** — deliberately not 402, which meant "pay us" and no longer
  * exists anywhere in the stack.
@@ -67,7 +67,7 @@ export function NeedsApiKey({ feature = 'AI features', style }: Props) {
         <Title>Add your AI key</Title>
         <Sub>
           {feature} run on your own OpenAI or Anthropic key — you pay your provider
-          directly, and Control Tower charges nothing.
+          directly, and PAOS charges nothing.
         </Sub>
       </div>
       <Button size="sm" variant="primary" onClick={() => navigate(AI_KEYS_SETTINGS_PATH)}>

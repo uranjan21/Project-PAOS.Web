@@ -52,7 +52,7 @@ export function LandingPage() {
           Your spending, tracked<br /><span className="gold">the moment it happens.</span>
         </HeroTitle>
         <HeroSubtitle initial="hidden" animate="show" variants={fade} transition={{ duration: 0.55, delay: 0.2 }}>
-          Connect Gmail and Control Tower turns your UPI and bank alerts into a reviewed ledger automatically — then adds health, career and AI agents that actually know your data. No manual entry, no Plaid.
+          Connect Gmail and PAOS turns your UPI and bank alerts into a reviewed ledger automatically — then adds health, career and AI agents that actually know your data. No manual entry, no Plaid.
         </HeroSubtitle>
         <CTARow initial="hidden" animate="show" variants={fade} transition={{ duration: 0.55, delay: 0.3 }}>
           <Button variant="primary" size="lg" onClick={() => navigate('/signup')}>
@@ -91,7 +91,7 @@ export function LandingPage() {
         <SectionLabel>Domains</SectionLabel>
         <SectionTitle>Everything in one place. Finally.</SectionTitle>
         <SectionSubtitle>
-          Stop juggling separate apps. Control Tower gives you a unified workspace with deep, purpose-built tools for every major life domain.
+          Stop juggling separate apps. PAOS gives you a unified workspace with deep, purpose-built tools for every major life domain.
         </SectionSubtitle>
         <DomainGrid>
           {DOMAINS.map((d, i) => (
@@ -223,7 +223,7 @@ export function LandingPage() {
 
       {/* ── Footer ── */}
       <Footer>
-        <div>© {new Date().getFullYear()} Control Tower · Built for humans, powered by AI.</div>
+        <div>© {new Date().getFullYear()} PAOS · Built for humans, powered by AI.</div>
         <div className="links">
           <Link to="/privacy-policy">Privacy</Link>
           <Link to="/terms-of-service">Terms</Link>

@@ -2,7 +2,7 @@
 > history, backlog) lives in the repo-root `CLAUDE.md`, which always loads too.
 > Backend rules: `backend/CLAUDE.md`.
 
-# Frontend — Control Tower
+# Frontend — PAOS
 
 The frontend is a **pnpm-workspace monorepo** rooted at `frontend/` (moved here
 from the repo root on 2026-07-28; it became a monorepo on 2026-07-20).

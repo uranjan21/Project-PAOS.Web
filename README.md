@@ -1,6 +1,6 @@
 # project-paos-web
 
-The web version of **PAOS**, a personal life operating system for Finance, Health, Career and planning. In the code and older docs it is called **Control Tower** (it was the `aios-web` repo before).
+The web version of **PAOS**, a personal life operating system for Finance, Health, Career and planning. It was the `aios-web` repo before. Some deploy settings (database name, Docker Compose project name, server folders) still use the old `control_tower` / `control-tower` names on purpose, because renaming them would cut off existing data.
 
 PAOS is split across three repos:
 

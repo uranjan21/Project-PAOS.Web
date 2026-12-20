@@ -1,14 +1,14 @@
-/* Control Tower service worker — web push notifications */
+/* PAOS service worker — web push notifications */
 
 self.addEventListener('push', (event) => {
   let data = {}
   try {
     data = event.data ? event.data.json() : {}
   } catch (e) {
-    data = { title: 'Control Tower', body: event.data ? event.data.text() : '' }
+    data = { title: 'PAOS', body: event.data ? event.data.text() : '' }
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || 'Control Tower', {
+    self.registration.showNotification(data.title || 'PAOS', {
       body: data.body || '',
       icon: '/favicon.svg',
       badge: '/favicon.svg',

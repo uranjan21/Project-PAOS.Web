@@ -150,7 +150,7 @@ and drop the token entirely.)*
 On your laptop:
 
 ```bash
-ssh-keygen -t ed25519 -C "github-actions-control-tower" -f ~/.ssh/ct_deploy -N ""
+ssh-keygen -t ed25519 -C "github-actions-paos" -f ~/.ssh/ct_deploy -N ""
 cat ~/.ssh/ct_deploy.pub     # → /home/deploy/.ssh/authorized_keys on the VPS
 cat ~/.ssh/ct_deploy         # → the VPS_SSH_KEY secret below
 ```
@@ -230,7 +230,7 @@ $DC exec backend alembic current
 **Manual rollback** to a known-good build:
 
 ```bash
-./deploy/deploy.sh ghcr.io/<owner>/control-tower-backend:<sha> ghcr.io/<owner>/control-tower-web:<sha>
+./deploy/deploy.sh ghcr.io/<owner>/project-paos-web-backend:<sha> ghcr.io/<owner>/project-paos-web-web:<sha>
 ```
 
 **Pre-deploy dump** — `deploy.sh` now takes its own gzipped dump into

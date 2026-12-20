@@ -3,7 +3,7 @@ import { api } from './client'
 /**
  * BYOK provider keys.
  *
- * Control Tower spends nothing on anyone's behalf — every LLM call runs on the
+ * PAOS spends nothing on anyone's behalf — every LLM call runs on the
  * user's own key. The plaintext key travels in a request BODY only (never a
  * path or query param, so it cannot land in an access log or browser history)
  * and is never returned: the server answers with `key_hint`, the last 4

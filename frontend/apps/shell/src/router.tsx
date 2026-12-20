@@ -45,7 +45,7 @@ const SupportPage = lazy(() => import('@/pages/legal/SupportPage').then(m => ({ 
 /*
  * Route-level fallback, shown while a lazy page chunk is in flight.
  *
- * This was a centred spinner + "Loading Control Tower…". A spinner is the
+ * This was a centred spinner + "Loading PAOS…". A spinner is the
  * right shape when you cannot know what is coming; here we do know — every
  * destination behind it is a KPI strip over a module grid. So it draws that,
  * and the real page replaces it without the layout moving. The label stays as
@@ -65,7 +65,7 @@ const PageLoaderRoot = styled.div`
 
 function PageLoader() {
   return (
-    <PageLoaderRoot role="status" aria-busy="true" aria-label="Loading Control Tower">
+    <PageLoaderRoot role="status" aria-busy="true" aria-label="Loading PAOS">
       <SkeletonPage kpis={4} modules={[7, 5, 12]} />
     </PageLoaderRoot>
   )
@@ -113,7 +113,7 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 }
 
 /*
- * There is no entitlement guard any more (2026-08-20). Control Tower is free
+ * There is no entitlement guard any more (2026-08-20). PAOS is free
  * for everyone and every signed-in user reaches every destination; AI surfaces
  * ask for the user's own provider key instead of for money. `RequireModule`
  * and the /pricing route it bounced to are deleted.

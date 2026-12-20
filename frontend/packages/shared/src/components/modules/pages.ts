@@ -2780,7 +2780,7 @@ export const PAGES: Record<string, ModuleSpec[]> = {
       kind: "controls",
       span: 12,
       title: "Channels",
-      subtitle: "How Control Tower reaches you",
+      subtitle: "How PAOS reaches you",
       icon: Bell,
       rows: [
         {
@@ -3622,7 +3622,7 @@ export const PAGE_META: Record<string, string> = {
   'health:habits': 'Daily consistency over the last two weeks',
   'career:journal': 'Write, then read back what you learned',
   'career:opportunities': 'Pipeline by stage and next actions',
-  'chat:overview': 'Ask your Control Tower anything',
+  'chat:overview': 'Ask PAOS anything',
   'agents:overview': 'Scheduled automations and their run history',
   'settings:appearance': 'Palette, mode, density and motion',
   'settings:notifications': 'Channels, alert rules and quiet hours',
