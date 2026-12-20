@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # =============================================================================
-# Control Tower — backend image
+# PAOS — backend image
 # Multi-stage: deps are resolved in a throwaway builder, only the venv + app
 # source land in the runtime layer. Runs as a non-root user.
 # =============================================================================

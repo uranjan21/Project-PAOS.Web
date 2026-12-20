@@ -97,7 +97,7 @@ export function LegalLayout() {
           <LogoBadge>
             <LogoBadgeText>AI</LogoBadgeText>
           </LogoBadge>
-          <BrandText>Control Tower</BrandText>
+          <BrandText>PAOS</BrandText>
         </LogoLink>
         <NavLink to="/login">Back to Login</NavLink>
       </Header>
@@ -112,7 +112,7 @@ export function LegalLayout() {
           <NavLink to="/terms-of-service">Terms of Service</NavLink>
           <NavLink to="/support">Support</NavLink>
         </FooterNav>
-        <Copyright>© {new Date().getFullYear()} Control Tower. All rights reserved.</Copyright>
+        <Copyright>© {new Date().getFullYear()} PAOS. All rights reserved.</Copyright>
       </Footer>
     </Root>
   )

@@ -1,7 +1,7 @@
 > **ALL AI tools (Claude/Codex/Antigravity): read `AGENTS.md` first — the end-of-session docs/PROGRESS.md entry is mandatory.**
 > Business context, decisions & sync: Utsav's AI OS vault → `~/Library/Mobile Documents/com~apple~CloudDocs/2. Workspace/AI OS/04-business/products/control-tower/`
 
-# Project: Control Tower
+# Project: PAOS
 
 ## Documentation lives in `docs/` (rule, always)
 
@@ -51,7 +51,7 @@ The frontend is a pnpm-workspace **monorepo** (converted 2026-07-20) rooted at `
 ## Repository layout
 
 ```text
-Project - Control Tower/            # repo root (git)
+project-paos-web/                   # repo root (git)
 ├── frontend/                   # pnpm workspace root — apps/* + packages/* + its own CLAUDE.md
 ├── backend/                    # FastAPI service (uv) — its own CLAUDE.md
 ├── deploy/                     # VPS ops: deploy.sh, backup-db.sh
@@ -664,7 +664,7 @@ Full per-tab card census + dedup pass (findings in `docs/frontend/WORLD_CLASS_RE
 ### R1–R5 landed (Gemini implementation + Claude validation/fix pass)
 - **New surfaces:** Goals (`/app/goals`), Weekly Review (`/app/review`), Discoveries (`/app/discoveries`) + sidebar nav; Dashboard gained LifeHeatmap (real data via `GET /api/insights/heatmap`), DiscoveriesFeed, ActionCenterStrip. New backend: `api/insights.py` (briefing/discoveries/heatmap), `api/automations.py`, `services/insights/{briefing,synergy}.py` + APScheduler jobs (`insights_briefing` */15min tz-aware, `insights_synergy` 03:00 UTC). Migrations through `ecd685e0986e` applied. ledgr-ui **0.1.13** (InsightCard, Sparkline, PageHeader mobile overflow menu).
 - **Both LLM sites metered** (`ai_allowed` + `record_ai_usage`, sources `briefing`/`synergy`) with facts-only fallbacks; briefing honors `deliver_at`+`tz` (zoneinfo) and is idempotent per (user, date).
-- **Backend currently runs LOCALLY, not Docker**: uvicorn on **:8001** (Vite proxies `/api`→127.0.0.1:8001), no `--reload` → kill + relaunch after Python edits. **:8000 is a DIFFERENT project (Ledgr CA-desk)** — never assume it's Control Tower.
+- **Backend currently runs LOCALLY, not Docker**: uvicorn on **:8001** (Vite proxies `/api`→127.0.0.1:8001), no `--reload` → kill + relaunch after Python edits. **:8000 is a DIFFERENT project (Ledgr CA-desk)** — never assume it's PAOS.
 - **Gemini-code review gotchas (recur on any AI-generated code):** literal `\"\"\"` escaped docstrings (SyntaxError — backend won't boot); Tailwind classNames on new pages (Tailwind is removed → renders unstyled; rewrite in styled-components); mock/random data left in "wired" components; Radix idioms (`asChild`/`iconOnly`/`sideOffset`) passed to ledgr-ui's own Popover/Button (breaks tsup DTS build); missing `user_id` scoping/metering. Grep for all of these when validating generated code.
 - Remaining tail tracked in `docs/frontend/WORLD_CLASS_REDESIGN_PLAN.md` §12 (⬜ row): Dashboard briefing hero, Settings Briefing/Automations UI, automation trigger engine, Pulse Row, Command Bar 2.0, forecast scheduler job.
 

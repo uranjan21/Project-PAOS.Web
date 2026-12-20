@@ -52,7 +52,7 @@ const fadeUp = keyframes`
 /* ═══════════════════════════════════════════════════════════════════════
    AMBIENT HUD
    A ghosted picture of the product itself. Every layer maps to something
-   that actually exists in Control Tower — nothing is decorative sci-fi:
+   that actually exists in PAOS — nothing is decorative sci-fi:
      · core + 5 spokes   → the five life domains feeding one interface
      · vault node        → the Obsidian knowledge layer
      · outer ring, 7 ticks → the 7 scheduled agents
@@ -890,7 +890,7 @@ export function LoginPage({ initialMode = 'login' }: { initialMode?: AuthMode })
             <LogoBadge>
               <LogoBadgeText>AI</LogoBadgeText>
             </LogoBadge>
-            <BrandName>Control Tower</BrandName>
+            <BrandName>PAOS</BrandName>
           </LogoRow>
 
           <Eyebrow>AI Life Operating System</Eyebrow>
@@ -936,7 +936,7 @@ export function LoginPage({ initialMode = 'login' }: { initialMode?: AuthMode })
         <Card>
           <MobileLogo>
             <LogoBadge $size={34}><LogoBadgeText $size={11}>AI</LogoBadgeText></LogoBadge>
-            <BrandName $size={18}>Control Tower</BrandName>
+            <BrandName $size={18}>PAOS</BrandName>
           </MobileLogo>
 
           {signupSent ? (
@@ -957,7 +957,7 @@ export function LoginPage({ initialMode = 'login' }: { initialMode?: AuthMode })
           <>
           <CardTitle>{isSignup ? 'Create your account' : 'Welcome back'}</CardTitle>
           <CardSub>
-            {isSignup ? 'Start running your life on Control Tower' : 'Sign in to continue to Control Tower'}
+            {isSignup ? 'Start running your life on PAOS' : 'Sign in to continue to PAOS'}
           </CardSub>
 
           <form onSubmit={handleSubmit}>
@@ -1056,7 +1056,7 @@ export function LoginPage({ initialMode = 'login' }: { initialMode?: AuthMode })
           </Ghost>
 
           <Toggle>
-            {isSignup ? 'Already have an account?' : 'New to Control Tower?'}
+            {isSignup ? 'Already have an account?' : 'New to PAOS?'}
             <button type="button" onClick={toggleMode}>
               {isSignup ? 'Sign in' : 'Create an account'}
             </button>

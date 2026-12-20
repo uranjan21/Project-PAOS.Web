@@ -80,7 +80,7 @@ FRONTEND_PID=$!
 sleep 2
 echo ""
 echo -e "${GREEN}══════════════════════════════════════${NC}"
-echo -e "${GREEN}  Control Tower running${NC}"
+echo -e "${GREEN}  PAOS running${NC}"
 echo -e "  Frontend  → ${GREEN}http://localhost:5173${NC}"
 echo -e "  Backend   → ${GREEN}http://localhost:8000${NC}"
 echo -e "  API docs  → ${GREEN}http://localhost:8000/docs${NC}"

@@ -71,7 +71,7 @@ describe('NeedsApiKey', () => {
   it('explains the cost model rather than implying a paywall', () => {
     renderPrompt()
     expect(screen.getByText('Add your AI key')).toBeDefined()
-    // The copy must keep saying Control Tower charges nothing — this is the
+    // The copy must keep saying PAOS charges nothing — this is the
     // sentence that stops it reading as the old UpgradeWall.
     expect(screen.getByText(/charges nothing/i)).toBeDefined()
     expect(screen.queryByText(/upgrade/i)).toBeNull()

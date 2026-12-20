@@ -1,5 +1,5 @@
 /**
- * Guide — the user-facing manual for Control Tower.
+ * Guide — the user-facing manual for PAOS.
  *
  * `WelcomeWizard` runs once at signup and there is no docs site, so after that
  * first minute everything a user has to work out by clicking around was written

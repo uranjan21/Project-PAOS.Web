@@ -1,7 +1,7 @@
 /**
  * Settings → AI & knowledge.
  *
- * This is where AI cost lives now. Control Tower became free and
+ * This is where AI cost lives now. PAOS became free and
  * bring-your-own-key on 2026-08-20, so there is no plan, no credit balance and
  * no metered usage anywhere in the product: every LLM call runs on the key the
  * user installs here, billed by their provider, to them.
@@ -293,7 +293,7 @@ export function AiModules() {
         kind: 'rows',
         span: 7,
         title: 'Your API keys',
-        subtitle: 'Control Tower is free. AI runs on your own key, so your provider bills you directly — nothing is charged here.',
+        subtitle: 'PAOS is free. AI runs on your own key, so your provider bills you directly — nothing is charged here.',
         icon: KeyRound,
         /* A row per provider, each one the button that installs, tests or
            removes that key. The stored key shows as its last 4 characters —
@@ -429,7 +429,7 @@ export function AiModules() {
         icon={<KeyRound size={18} />}
         eyebrow="AI"
         title={keyProvider && configuredKeys[keyProvider] ? `Update your ${KEY_PROVIDER_LABEL[keyProvider]} key` : `Add your ${keyProvider ? KEY_PROVIDER_LABEL[keyProvider] : ''} key`}
-        description="Your key, your bill. Control Tower charges nothing for AI — the provider bills you directly for what you use. The key is encrypted at rest, never shown again, and never leaves this account."
+        description="Your key, your bill. PAOS charges nothing for AI — the provider bills you directly for what you use. The key is encrypted at rest, never shown again, and never leaves this account."
       >
         {keyProvider && (
           <Form noValidate onSubmit={submitKey}>
@@ -562,7 +562,7 @@ export function AiModules() {
                 placeholder="/Users/you/Documents/Vault"
               />
               <FieldError id={kbErrors.errorId('path')}>{kbErrors.errors.path}</FieldError>
-              <Hint>Must be a folder that exists on the server running Control Tower.</Hint>
+              <Hint>Must be a folder that exists on the server running PAOS.</Hint>
             </div>
           ) : (
             <Hint>Connect Notion under Settings → Connections first — this reads whatever that grant allows.</Hint>

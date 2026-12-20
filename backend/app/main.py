@@ -257,7 +257,7 @@ def create_app() -> FastAPI:
         return JSONResponse(
             {
                 "status": status_str,
-                "service": "control-tower",
+                "service": "paos",
                 "db": db_ok,
                 "watcher": _watcher is not None,
             },
@@ -307,7 +307,7 @@ def create_app() -> FastAPI:
 
     app.include_router(auth_router)
     app.include_router(sync_router)
-    # Control Tower is free for everyone (bring-your-own-API-key), so the only
+    # PAOS is free for everyone (bring-your-own-API-key), so the only
     # router-level gate left is the verified-email dependency.
     _verified = Depends(require_verified)
     app.include_router(chat_router, dependencies=[_verified])

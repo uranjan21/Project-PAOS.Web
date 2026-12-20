@@ -10,7 +10,7 @@ async def test_health_returns_200(client):
     data = resp.json()
     assert "status" in data
     assert "service" in data
-    assert data["service"] == "control-tower"
+    assert data["service"] == "paos"
 
 
 @pytest.mark.asyncio

@@ -237,7 +237,7 @@ export function GlobalAssistant() {
                   <History size={16} />
                 </HeaderActionButton>
                 <Bot size={16} color={theme.color.primary} />
-                <HeaderTitle>Control Tower Assistant</HeaderTitle>
+                <HeaderTitle>PAOS Assistant</HeaderTitle>
               </HeaderLeft>
               <HeaderRight>
                 {connected

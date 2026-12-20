@@ -1,4 +1,4 @@
-# Control Tower Web — Production Runbook
+# PAOS Web — Production Runbook
 
 **Audience:** On-call engineer. Assume you have SSH/kubectl access and the `.env.prod` file.
 
@@ -30,7 +30,7 @@ returns `degraded` when Postgres is unreachable while the process is alive.
 
 ```bash
 curl -sf https://<SITE_ADDRESS>/health | jq .
-# {"status":"ok","service":"control-tower","db":true,"watcher":false}
+# {"status":"ok","service":"paos","db":true,"watcher":false}
 ```
 
 **3 · Off-box backups.** `BACKUP_REMOTE` unset ⇒ dumps sit on the database's own
@@ -115,7 +115,7 @@ Set these in `.env.prod` before first deploy. Missing any will cause the backend
 
 ```bash
 # 1. Pull the new image
-docker pull ghcr.io/your-org/control-tower:latest
+docker pull ghcr.io/your-org/project-paos-web-backend:latest
 
 # 2. Bring up the stack (migrations run automatically via entrypoint.sh)
 docker compose -f docker-compose.prod.yml up -d
@@ -261,7 +261,7 @@ docker compose -f docker-compose.prod.yml exec db psql -U control_tower control_
 
 ```bash
 curl -sf https://your-domain.com/api/health | jq .
-# Expected: {"status":"ok","service":"control-tower","db":true,"watcher":false}
+# Expected: {"status":"ok","service":"paos","db":true,"watcher":false}
 ```
 
 `db: false` means the backend cannot reach PostgreSQL. Check database container and connection string.

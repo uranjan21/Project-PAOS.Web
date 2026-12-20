@@ -541,7 +541,7 @@ wheels = [
 ]
 
 [[package]]
-name = "control-tower-backend"
+name = "paos-backend"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

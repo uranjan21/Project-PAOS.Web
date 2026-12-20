@@ -1,5 +1,5 @@
 # =============================================================================
-# Control Tower — production stack (single VPS)
+# PAOS — production stack (single VPS)
 #
 #   internet ──► web (Caddy, :80/:443) ──► backend (:8000, internal only)
 #                    │                          │
@@ -82,7 +82,7 @@ services:
           memory: 320M
 
   backend:
-    image: ${BACKEND_IMAGE:?BACKEND_IMAGE required (e.g. ghcr.io/OWNER/control-tower-backend:sha)}
+    image: ${BACKEND_IMAGE:?BACKEND_IMAGE required (e.g. ghcr.io/OWNER/project-paos-web-backend:sha)}
     restart: unless-stopped
     logging: *default-logging
     env_file: .env.prod
@@ -111,7 +111,7 @@ services:
           memory: 384M
 
   web:
-    image: ${FRONTEND_IMAGE:?FRONTEND_IMAGE required (e.g. ghcr.io/OWNER/control-tower-web:sha)}
+    image: ${FRONTEND_IMAGE:?FRONTEND_IMAGE required (e.g. ghcr.io/OWNER/project-paos-web-web:sha)}
     restart: unless-stopped
     logging: *default-logging
     environment:

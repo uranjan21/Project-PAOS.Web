@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Control Tower — VPS-side deploy step.
+# PAOS — VPS-side deploy step.
 #
 # Copied to the server by .github/workflows/deploy.yml and run there. Also safe
 # to run by hand:  ./deploy.sh <backend-image> <frontend-image>

@@ -1,5 +1,5 @@
 /**
- * Control Tower theme entry point.
+ * PAOS theme entry point.
  *
  * This file used to be a second, competing token layer: it overrode the design
  * system's shadows, radii, font families and entire colour set at runtime, so

@@ -10,7 +10,7 @@ import sqlalchemy as sa
 class UserApiKey(SQLModel, table=True):
     """A user's own LLM provider credential — the whole basis of BYOK.
 
-    Control Tower makes no LLM calls on its own account: every request is billed
+    PAOS makes no LLM calls on its own account: every request is billed
     to the key its owner pasted here, which is what lets the product be free and
     uncapped. A user with no row for a provider simply cannot use that provider,
     and the call sites raise `UserApiKeyMissing` rather than silently falling

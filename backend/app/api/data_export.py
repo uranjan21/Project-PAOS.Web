@@ -207,7 +207,7 @@ async def export_my_data(
     the API. Two per hour is enough for a genuine subject-access request and
     far too few to be useful as a DoS lever.
     """
-    filename = f"control-tower-export-{datetime.utcnow():%Y%m%d}.json"
+    filename = f"paos-export-{datetime.utcnow():%Y%m%d}.json"
     return StreamingResponse(
         _stream_export(current_user.id),
         media_type="application/json",

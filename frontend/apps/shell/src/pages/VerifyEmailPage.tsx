@@ -69,7 +69,7 @@ export function VerifyEmailPage() {
     <Wrap>
       <Card>
         <Title>Email verified!</Title>
-        <Message>Your email address has been verified. You now have full access to Control Tower.</Message>
+        <Message>Your email address has been verified. You now have full access to PAOS.</Message>
         <Btn onClick={() => navigate('/app')}>Go to dashboard</Btn>
       </Card>
     </Wrap>
