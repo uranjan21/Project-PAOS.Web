@@ -41,6 +41,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Pin the interpreter. The runner's own /usr Python is now 3.14 and marked
+      # externally managed, so `uv pip install --system` refuses it, and the
+      # pinned asyncpg==0.29.0 does not build on 3.13+. 3.12 is what the backend
+      # is tested on locally.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - uses: astral-sh/setup-uv@v3
         with:
           version: "latest"
