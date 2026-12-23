@@ -35,8 +35,12 @@ jobs:
       # every auth test 401s. Same for APP_EMAIL (conftest → admin@example.com).
       ANTHROPIC_API_KEY: sk-placeholder
       ALLOWED_ORIGIN: http://localhost:5173
-      VAULT_PATH: /tmp/vault
-      TOKEN_ENCRYPTION_KEY: ${{ secrets.TOKEN_ENCRYPTION_KEY || 'dGVzdC1rZXktZm9yLWNpLW9ubHktZG8tbm90LXVzZS1pbi1wcm9k' }}
+      # VAULT_PATH is not set here: tests/conftest.py defaults it to
+      # /tmp/vault-test, and test_write_tools.py checks that exact path.
+      # TOKEN_ENCRYPTION_KEY is deliberately NOT set here either. The old
+      # fallback decoded to 39 bytes, not the 32 Fernet needs, so every test
+      # that encrypts a token failed. tests/conftest.py sets a valid test key
+      # with os.environ.setdefault.
 
     steps:
       - uses: actions/checkout@v4
