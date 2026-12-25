@@ -18,12 +18,12 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
 
 const sizeStyles = {
   sm: css`
-    height: 32px;
-    font-size: ${({ theme }) => theme.typography.fontSize.xs};
+    height: 34px;
+    font-size: ${({ theme }) => theme.typography.fontSize.sm};
     padding: 0 ${({ theme }) => theme.spacing[2]};
   `,
   md: css`
-    height: 36px;
+    height: 40px;
     font-size: ${({ theme }) => theme.typography.fontSize.base};
     padding: 0 ${({ theme }) => theme.spacing[3]};
   `,
@@ -38,10 +38,10 @@ const Wrapper = styled.div<{ $fullWidth: boolean; $invalid: boolean; $size: Inpu
   display: inline-flex;
   align-items: center;
   gap: ${({ theme }) => theme.spacing[2]};
-  background: ${({ theme }) => theme.color.card};
+  background: transparent;
   border: 1px solid ${({ theme, $invalid }) =>
     $invalid ? theme.color.destructive : theme.color.input};
-  border-radius: ${({ theme }) => theme.radii.sm};
+  border-radius: ${({ theme }) => theme.radii.md};
   box-shadow: none;
   transition:
     border-color ${({ theme }) => theme.motion.duration.fast} ${({ theme }) => theme.motion.easing.standard},
@@ -51,7 +51,7 @@ const Wrapper = styled.div<{ $fullWidth: boolean; $invalid: boolean; $size: Inpu
 
   &:hover {
     border-color: ${({ theme, $invalid }) =>
-      $invalid ? theme.color.destructive : theme.color.foreground + '30'};
+      $invalid ? theme.color.destructive : theme.color.mutedForeground};
   }
 
   /* The one focus treatment — a 2px outline at 2px offset, same as every other

@@ -1,5 +1,6 @@
 import { Link, Outlet } from 'react-router-dom'
 import styled from 'styled-components'
+import { PaosLogo } from '@ledgr/ui'
 
 const Root = styled.div`
   min-height: 100dvh;
@@ -24,28 +25,9 @@ const LogoLink = styled(Link)`
   gap: ${({ theme }) => `${theme.spacing[3]}`};
 `
 
-const LogoBadge = styled.div`
-  width: 40px;
-  height: 40px;
-  border-radius: ${({ theme }) => theme.radii.md};
-  background: linear-gradient(135deg, ${({ theme }) => theme.color.primary}, ${({ theme }) => theme.color.accent});
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: ${({ theme }) => theme.shadow.sm};
-`
-
-const LogoBadgeText = styled.span`
-  font-family: ${({ theme }) => theme.typography.fontFamily.sans};
-  font-size: ${({ theme }) => theme.typography.fontSize.base};
-  font-weight: 700;
-  color: ${({ theme }) => theme.color.primaryForeground};
-  letter-spacing: -0.02em;
-`
-
 const BrandText = styled.span`
   font-family: ${({ theme }) => theme.typography.fontFamily.sans};
-  font-size: ${({ theme }) => theme.typography.fontSize['2xl']};
+  font-size: ${({ theme }) => theme.typography.fontSize.xl};
   font-weight: 700;
   color: ${({ theme }) => theme.color.foreground};
 `
@@ -94,12 +76,10 @@ export function LegalLayout() {
     <Root>
       <Header>
         <LogoLink to="/login">
-          <LogoBadge>
-            <LogoBadgeText>AI</LogoBadgeText>
-          </LogoBadge>
-          <BrandText>Control Tower</BrandText>
+          <PaosLogo size={36} />
+          <BrandText>PAOS</BrandText>
         </LogoLink>
-        <NavLink to="/login">Back to Login</NavLink>
+        <NavLink to="/login">Back to sign in</NavLink>
       </Header>
       
       <Main>
@@ -112,7 +92,7 @@ export function LegalLayout() {
           <NavLink to="/terms-of-service">Terms of Service</NavLink>
           <NavLink to="/support">Support</NavLink>
         </FooterNav>
-        <Copyright>© {new Date().getFullYear()} Control Tower. All rights reserved.</Copyright>
+        <Copyright>© {new Date().getFullYear()} PAOS. All rights reserved.</Copyright>
       </Footer>
     </Root>
   )

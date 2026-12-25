@@ -38,7 +38,7 @@ const Track = styled.span<{ $checked: boolean; $size: 'sm' | 'md' | 'lg' }>`
   position: absolute;
   inset: 0;
   display: block;
-  background: ${({ theme, $checked }) => ($checked ? theme.color.primary : theme.color.border)};
+  background: ${({ theme, $checked }) => ($checked ? theme.color.primary : theme.color.subtle)};
   border-radius: 9999px;
   transition: background-color ${({ theme }) => theme.motion.duration.normal} ${({ theme }) => theme.motion.easing.standard};
 
@@ -52,9 +52,8 @@ const Track = styled.span<{ $checked: boolean; $size: 'sm' | 'md' | 'lg' }>`
         : 'translateX(2px)'};
     width: ${({ $size }) => dimensions[$size].thumb};
     height: ${({ $size }) => dimensions[$size].thumb};
-    background: ${({ theme }) => theme.color.card};
+    background: ${({ theme, $checked }) => ($checked ? theme.color.primaryForeground : theme.color.card)};
     border-radius: 50%;
-    box-shadow: ${({ theme }) => theme.elevation[1]};
     transition: transform ${({ theme }) => theme.motion.duration.normal} ${({ theme }) => theme.motion.easing.standard};
   }
 `;

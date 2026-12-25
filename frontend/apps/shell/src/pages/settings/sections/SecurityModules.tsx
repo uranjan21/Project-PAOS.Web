@@ -23,11 +23,12 @@ import { useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
-import { KeyRound, ShieldAlert, Trash2 } from 'lucide-react'
+import { KeyRound, ShieldAlert } from '@ct/shared/icons'
 import { Button, Dialog, Input } from '@ledgr/ui'
-import { api } from '@ct/shared/api/client'
+import { supabase } from '@ct/shared/lib/supabase'
 import { useAuthStore } from '@ct/shared/stores/authStore'
 import { logoutAndRedirect } from '@ct/shared/lib/logout'
+import { errorMessage } from '@ct/shared/lib/utils'
 import { ModuleGrid, type ModuleSpec } from '@ct/shared/components/modules'
 import { FieldError, useFieldErrors } from '@ct/shared/components/forms/fieldErrors'
 
@@ -44,12 +45,6 @@ const Label = styled.label`
   margin-bottom: ${({ theme }) => theme.spacing[1]};
 `
 
-const Warning = styled.p`
-  margin: 0;
-  font-size: ${({ theme }) => theme.typography.fontSize.sm};
-  color: ${({ theme }) => theme.color.destructive};
-`
-
 const Actions = styled.div`
   display: flex;
   align-items: center;
@@ -59,17 +54,13 @@ const Actions = styled.div`
 
 export function SecurityModules() {
   const navigate = useNavigate()
-  const { user, logout } = useAuthStore()
+  const { user } = useAuthStore()
 
   const [pwOpen, setPwOpen] = useState(false)
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
 
   const pwErrors = useFieldErrors<'current' | 'next'>('change-password')
-
-  const [deleteOpen, setDeleteOpen] = useState(false)
-  const [confirmText, setConfirmText] = useState('')
-  const delErrors = useFieldErrors<'confirm'>('delete-account')
 
   /*
    * Negated from the Google check rather than tested as `=== 'email'`, so every
@@ -80,40 +71,30 @@ export function SecurityModules() {
   const isEmailAuth = user?.auth_provider !== 'google'
 
   const changePassword = useMutation({
-    mutationFn: () => api.post('/auth/change-password', { current, new: next }),
+    mutationFn: async () => {
+      // Supabase doesn't check the current password on a change, so prove it by signing in with it.
+      const check = await supabase.auth.signInWithPassword({ email: user?.email ?? '', password: current })
+      if (check.error) throw check.error
+      const { error } = await supabase.auth.updateUser({ password: next })
+      if (error) throw error
+    },
     onSuccess: () => {
       toast.success('Password changed — please log in again')
       setPwOpen(false)
       setCurrent('')
       setNext('')
       pwErrors.reset()
-      // The backend re-issues the cookie, but signing out is the safer UX.
-      setTimeout(() => { logout(); navigate('/login') }, 1500)
+      // Everywhere: a changed password must end sessions opened with the old one.
+      setTimeout(() => void supabase.auth.signOut().finally(() => logoutAndRedirect(navigate)), 1500)
     },
     /*
-     * One of the server's two failures IS a field problem: a 400 "Current
-     * password is incorrect" names the field that is wrong, so it lands on it
-     * rather than in a toast that the field cannot be found from. Anything
-     * else is transport and stays a toast.
+     * A wrong current password lands on its field rather than in a toast that
+     * the field cannot be found from. Anything else stays a toast.
      */
     onError: (e: any) => {
-      const detail = e?.response?.data?.detail
-      if (e?.response?.status === 400 && typeof detail === 'string' && /current password/i.test(detail)) {
-        pwErrors.submit({ current: 'That is not your current password.' })
-        return
-      }
-      toast.error(detail ?? 'Failed to change password')
+      if (e?.code === 'invalid_credentials') pwErrors.submit({ current: 'That isn’t your current password.' })
+      else toast.error(errorMessage(e, 'Your password wasn’t changed. Try again.'))
     },
-  })
-
-  const deleteAccount = useMutation({
-    mutationFn: () => api.delete('/auth/me'),
-    onSuccess: () => {
-      toast.success('Account deleted')
-      logout()
-      navigate('/')
-    },
-    onError: (e: any) => toast.error(e?.response?.data?.detail ?? 'Failed to delete account'),
   })
 
   /* `ChangePasswordRequest.new` is rejected under 8 characters server-side and
@@ -131,14 +112,6 @@ export function SecurityModules() {
             : undefined,
     })
     if (ok) changePassword.mutate()
-  }
-
-  const submitDelete = (e: React.FormEvent) => {
-    e.preventDefault()
-    const ok = delErrors.submit({
-      confirm: confirmText === 'DELETE' ? undefined : 'Type DELETE exactly, in capitals, to confirm.',
-    })
-    if (ok) deleteAccount.mutate()
   }
 
   /*
@@ -195,31 +168,18 @@ export function SecurityModules() {
       kind: 'rows',
       span: 5,
       title: 'Your data',
-      subtitle: 'Both of these act immediately · click a row',
+      subtitle: 'Acts immediately · click the row',
       icon: ShieldAlert,
       rows: [
         {
           title: 'Sign out',
-          meta: 'Invalidates this session across every device you are signed in on',
+          meta: 'Signs you out of this browser. Your phone stays signed in and keeps syncing',
           value: 'Sign out',
         },
-        {
-          title: 'Delete account',
-          meta: 'Permanently erases your account and every row of data attached to it',
-          value: 'Delete',
-          tagLabel: 'Irreversible',
-          tagColorKey: 'destructive',
-          busy: deleteAccount.isPending,
-        },
       ],
-      // Both rows act, so every row here is legitimately a button. Sign out is
-      // no longer ALSO the header button — one control, one place.
-      onRowClick: (i: number) => {
-        if (i === 0) logoutAndRedirect(navigate)
-        else setDeleteOpen(true)
-      },
+      onRowClick: () => logoutAndRedirect(navigate),
     },
-  ], [user, isEmailAuth, deleteAccount.isPending, navigate])
+  ], [user, isEmailAuth, navigate])
 
   return (
     <>
@@ -264,43 +224,6 @@ export function SecurityModules() {
               Change password
             </Button>
             <Button type="button" variant="ghost" onClick={() => setPwOpen(false)}>Cancel</Button>
-          </Actions>
-        </Form>
-      </Dialog>
-
-      <Dialog
-        open={deleteOpen}
-        onOpenChange={(o) => { if (!o) { setDeleteOpen(false); setConfirmText('') } }}
-        icon={<Trash2 size={18} />}
-        eyebrow="Danger zone"
-        title="Delete your account"
-        description="Every account, transaction, log, goal and conversation is erased. This cannot be undone."
-      >
-        <Form noValidate onSubmit={submitDelete}>
-          <Warning>There is no export and no recovery. Download anything you need first.</Warning>
-          <div>
-            <Label htmlFor="delete-confirm-input">Type DELETE to confirm</Label>
-            <Input
-              id="delete-confirm-input"
-              value={confirmText}
-              {...delErrors.fieldProps('confirm')}
-              onChange={(e: any) => { delErrors.clearField('confirm'); setConfirmText(e.target.value) }}
-              placeholder="DELETE"
-              aria-label="Type DELETE to confirm account deletion"
-              autoFocus
-            />
-            <FieldError id={delErrors.errorId('confirm')}>{delErrors.errors.confirm}</FieldError>
-          </div>
-          <Actions>
-            {/* The confirmation is a typed phrase, so it is a field: a dead
-                button gives the user nothing to correct. It stays destructive
-                and still cannot fire until the word matches exactly. */}
-            <Button type="submit" variant="destructive" loading={deleteAccount.isPending}>
-              Delete my account
-            </Button>
-            <Button type="button" variant="ghost" onClick={() => { setDeleteOpen(false); setConfirmText(''); delErrors.reset() }}>
-              Cancel
-            </Button>
           </Actions>
         </Form>
       </Dialog>

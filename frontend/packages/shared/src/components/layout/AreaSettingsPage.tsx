@@ -57,17 +57,8 @@ export const NavRail = styled.nav`
   flex-direction: column;
   gap: ${({ theme }) => `${theme.spacing[4.5]}`};
 
-  padding: ${({ theme }) => `${theme.spacing[3.5]} ${theme.spacing[3]}`};
-
-  /* The card recipe, same as PageHeader / Card / every module tile: card
-     background, hairline border, one elevation step, radii.md. It used to
-     hand-roll a mode-branched rgba border, a bespoke gradient + backdrop blur
-     and a raw box-shadow — none of which traced to a token, so the rail read
-     as a different material from the pane beside it. */
-  border-radius: ${({ theme }) => theme.radii.md};
-  border: ${({ theme }) => theme.border.hairline} solid ${({ theme }) => theme.color.border};
-  background: ${({ theme }) => theme.color.card};
-  box-shadow: ${({ theme }) => theme.elevation[1]};
+  /* Phone parity: the rail is a stack of grouped cards, no outer panel. */
+  padding: 0;
 
   @media ${({ theme }) => theme.media.lg} {
     position: sticky;
@@ -84,7 +75,7 @@ export const NavRail = styled.nav`
 export const GroupBlock = styled.section`
   display: flex;
   flex-direction: column;
-  gap: ${({ theme }) => `${theme.spacing[0.5]}`};
+  gap: ${({ theme }) => `${theme.spacing[1.5]}`};
 `;
 
 export const GroupLabel = styled.h3`
@@ -103,10 +94,11 @@ export const GroupItems = styled.div`
   flex-direction: column;
   gap: ${({ theme }) => `${theme.spacing[0.5]}`};
 
-  margin-left: ${({ theme }) => `${theme.spacing[3]}`};
-  padding-left: ${({ theme }) => `${theme.spacing[2]}`};
-
-  border-left: 1px solid ${({ theme }) => theme.color.border};
+  gap: 0;
+  overflow: hidden;
+  background: ${({ theme }) => theme.color.card};
+  border: 1px solid ${({ theme }) => theme.color.border};
+  border-radius: ${({ theme }) => theme.radii.lg};
 `;
 
 export const NavItem = styled.button<{ $active: boolean }>`
@@ -115,18 +107,20 @@ export const NavItem = styled.button<{ $active: boolean }>`
   gap: ${({ theme }) => `${theme.spacing[2]}`};
 
   width: 100%;
-  padding: ${({ theme }) => `${theme.spacing[2]} ${theme.spacing[2.5]}`};
+  padding: ${({ theme }) => `${theme.spacing[3]} ${theme.spacing[3.5]}`};
 
   border: none;
-  border-radius: ${({ theme }) => theme.radii.md};
+  border-radius: 0;
+  border-bottom: 1px solid ${({ theme }) => theme.color.border};
+  &:last-child { border-bottom: none; }
 
   /* color-mix, not an accent-plus-"14" hex-alpha suffix — the CSS vars are HEX
      and appending alpha digits breaks the moment a token is not 6-digit. */
   background: ${({ $active, theme }) =>
-    $active ? `color-mix(in srgb, ${theme.color.accent} 8%, transparent)` : "transparent"};
+    $active ? theme.color.sage : "transparent"};
 
   color: ${({ $active, theme }) =>
-    $active ? theme.color.accent : theme.color.foreground};
+    $active ? theme.color.sageText : theme.color.foreground};
 
   text-align: left;
   /* 'body-m' is THE body default — nav rows are named as one of its uses. */
@@ -141,7 +135,7 @@ export const NavItem = styled.button<{ $active: boolean }>`
 
   &:hover {
     background: ${({ theme, $active }) =>
-      $active ? `${theme.color.accent}20` : theme.color.muted};
+      $active ? theme.color.sage : theme.color.muted};
   }
 
   ${focusRing}
@@ -149,7 +143,7 @@ export const NavItem = styled.button<{ $active: boolean }>`
   svg {
     flex-shrink: 0;
     color: ${({ $active, theme }) =>
-      $active ? theme.color.accent : theme.color.mutedForeground};
+      $active ? theme.color.sageText : theme.color.accentText};
   }
 `;
 

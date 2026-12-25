@@ -13,7 +13,7 @@ import { useUIStore } from '@ct/shared/stores/uiStore'
  */
 export function useKeyboardShortcuts(gotoMap: Record<string, string> = {}) {
   const navigate = useNavigate()
-  const { setCmdPaletteOpen, toggleTheme, toggleAssistant } = useUIStore()
+  const { setCmdPaletteOpen, toggleTheme } = useUIStore()
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -22,16 +22,6 @@ export function useKeyboardShortcuts(gotoMap: Record<string, string> = {}) {
 
       // Cmd+K — command palette (handled in CommandPalette itself, but duplicate-guard here)
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') return
-
-      // Cmd+L — quick capture (handled in CommandPalette itself)
-      if ((e.metaKey || e.ctrlKey) && e.key === 'l') return
-
-      // Cmd+J — toggle the assistant drawer (works while typing too)
-      if ((e.metaKey || e.ctrlKey) && e.key === 'j') {
-        e.preventDefault()
-        toggleAssistant()
-        return
-      }
 
       // Cmd+Shift+T — toggle theme
       if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === 't') {
@@ -53,8 +43,8 @@ export function useKeyboardShortcuts(gotoMap: Record<string, string> = {}) {
         return
       }
 
-      // ? — open command palette
-      if (e.key === '?') {
+      // ? or / — open search
+      if (e.key === '?' || e.key === '/') {
         e.preventDefault()
         setCmdPaletteOpen(true)
       }
@@ -62,5 +52,5 @@ export function useKeyboardShortcuts(gotoMap: Record<string, string> = {}) {
 
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [navigate, gotoMap, setCmdPaletteOpen, toggleTheme, toggleAssistant])
+  }, [navigate, gotoMap, setCmdPaletteOpen, toggleTheme])
 }

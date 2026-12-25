@@ -6,7 +6,7 @@
  * "a set of modules answering the question the page name asks" is a data file
  * plus this component — no per-page layout code.
  *
- * Port of the MODULAR PAGE RENDERER block in `Control Tower Redesign.dc.html`.
+ * Port of the MODULAR PAGE RENDERER block in `PAOS Redesign.dc.html`.
  */
 import styled from 'styled-components'
 import { Circle } from 'lucide-react'

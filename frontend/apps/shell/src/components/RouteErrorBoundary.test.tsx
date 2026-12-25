@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { ThemeProvider } from 'styled-components'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { ctLightTheme } from '@ct/shared/theme/ctTheme'
+import { failsPage, failsRefresh } from '../lib/failsPage'
 import { RouteErrorBoundary } from './RouteErrorBoundary'
 
 /**
@@ -20,28 +21,14 @@ import { RouteErrorBoundary } from './RouteErrorBoundary'
  * key" prompt, and 403/404 are legitimate "not yours / not there" answers a
  * surface may correctly render as empty. Throwing those would replace a real
  * answer with a full-page error.
- *
- * NOTE: the predicate itself lives inline in `App.tsx` and is not exported, so
- * these tests exercise it through a QueryClient configured the way a surface
- * sees it. See the handoff in the agent report — extracting it to
- * `@ct/shared/lib` would let the shipped predicate be tested directly.
  */
-
-/** The shipped policy, as a QueryClient sees it. */
-function statusOf(error: unknown): number | undefined {
-  return (error as { response?: { status?: number } } | null)?.response?.status
-}
 
 function makeClient() {
   return new QueryClient({
     defaultOptions: {
       queries: {
         retry: false,
-        throwOnError: (error, query) => {
-          if (query.meta?.inlineError === true) return false
-          const status = statusOf(error)
-          return status === undefined || status >= 500
-        },
+        throwOnError: failsPage,
       },
     },
   })
@@ -53,7 +40,7 @@ function Surface({ status, inline }: { status?: number; inline?: boolean }) {
     queryKey: ['things', status, inline],
     queryFn: () => Promise.reject(status === undefined
       ? new Error('Network Error')
-      : { response: { status } }),
+      : { response: { status, data: { detail: 'failed' } } }),
     ...(inline ? { meta: { inlineError: true } } : {}),
   })
   if (inline && isError) return <div>inline error, retry available</div>
@@ -99,6 +86,27 @@ describe('the failure floor — what reaches the boundary', () => {
       expect(screen.queryByText("We couldn't load this page")).toBeNull()
       unmount()
     }
+  })
+
+  it('says so when a refresh fails, but not for a first load, a 403 or a page that shows its own error', () => {
+    const lost = new Error('Failed to fetch'); const shown = { state: { data: [] } }
+    expect(failsRefresh(lost, shown)).toBe(true)
+    expect(failsRefresh(lost, { state: { data: undefined } })).toBe(false)
+    expect(failsRefresh({ response: { status: 403 } }, shown)).toBe(false)
+    expect(failsRefresh(lost, { ...shown, meta: { inlineError: true } })).toBe(false)
+  })
+
+  it('keeps what is on screen when a refresh fails', async () => {
+    let fail = false
+    function Loaded() {
+      const { data = [], refetch, isError } = useQuery({ queryKey: ['loaded'], queryFn: () => (fail ? Promise.reject(new Error('Failed to fetch')) : Promise.resolve(['rent'])) })
+      return <><button onClick={() => { fail = true; void refetch() }}>refresh</button><p>{data.join()}</p>{isError && <i>refresh failed</i>}</>
+    }
+    renderWithBoundary(<Loaded />)
+    await screen.findByText('rent')
+    await userEvent.click(screen.getByText('refresh'))
+    expect(await screen.findByText('refresh failed')).toBeDefined()
+    expect(screen.getByText('rent')).toBeDefined()
   })
 
   it('lets a surface opt out with meta.inlineError even on a 500', async () => {

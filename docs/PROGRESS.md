@@ -1,5 +1,129 @@
 # PROGRESS.md — Session Journal (append-only, newest on top)
 
+## 2026-12-23 — claude-code (pre-launch data test: last gaps)
+- Repeating tasks: the next occurrence's id comes from the task and its due date (`nextOccurrenceId` in `paos/planner.ts`), the same as on the phone, so ticking on two devices adds it once.
+- A refresh that fails while data is on screen now shows "Couldn’t refresh. What you see may be out of date." once (`failsRefresh`, `QueryCache` in `App.tsx`). It takes about 15 seconds: supabase-js retries first.
+- Removed "Remember me" from sign-in: since the move to Supabase sign-in it was wired to nothing again.
+- Checked: tsc, eslint (0 errors), vitest (63), 10 more against the local test server; sign-in and the notice seen in a browser. Not committed.
+
+## 2026-12-23 — claude-code (phone redesign: check and gaps)
+- Brief from the phone session. Most of it was already built on 2026-12-22 ("catch up with the phone's redesign"); icon art and logo paths match the phone.
+- Added: Health uses `HeartPulse`; narrow-screen drawer has a profile row, Search, a live line per area and a gold Add (desktop sidebar unchanged).
+- Contrast: light-mode secondary text was 3.0–3.7:1. Web `mutedForeground` now mixes 0.3 (the phone uses 0.48), and red / warning text is darker. Narrower table cells ≤480px; KPI captions wrap instead of truncating.
+- Checked: tsc, eslint (0 errors), vitest (60 passed, 10 skipped). All routes swept in Forest, Ocean, Plum, Graphite, light and dark, 1440 and 390; light re-swept on 10 routes after the colour fix. Against a temporary fake backend, not real Supabase; no real touch device. Not committed.
+- Left for the owner: the Pod assistant (web has no Ask AI) and removing Finance Overview (the phone dropped it).
+
+## 2026-12-22 — claude-code (nine interaction rules)
+- Shipped: the owner's nine UI/UX rules are written in `frontend/CLAUDE.md` ("Interaction rules") and applied. New `packages/ui/src/motion`; `Button`, `Checkbox`, `SegmentedControl`, `Skeleton`, `Popover`, `Select`, `Sheet` and the mobile drawer updated; charts draw in; the Home calendar opens in place; ticks and habit counts show at once (`paos/optimistic.ts`) and go back with a message if the save fails; forms can't save twice.
+- Fixed on the way: three quick presses on Add used to be able to save more than once; a dropdown opened before its options had loaded stayed one row high.
+- Checked: tsc, eslint (0 errors), vitest (39) and a production build pass; Chrome against a fake slow backend, 1280 and 390 px, light and dark, emulated touch.
+- Blockers: none. Not checked with a real account or a real touch device. Not committed.
+- Next: try the drawer, sheets and ticks on a real phone browser.
+
+## 2026-12-22 — claude-code (habit streaks and past-day correction match the phone)
+- Shipped: `currentStreak` / `longestStreak` in `paos/health.ts` follow the phone's rule (one missed day in any seven scheduled days doesn't break a streak and isn't counted; both look back 400 days). Habit detail: select a day in the 7-week grid, then correct it with a tick or − / + counter; selecting alone changes nothing. `setHabitCount` brings back a cleared day's row instead of adding a second one, which the phone rejects (one row per habit and day).
+- Checked: tsc, eslint (0 errors) and vitest (39, including the phone's streak cases in `paos/health.test.ts`) pass; same results as the phone's code on 1,500 random histories; browser against a fake backend, light and dark, plus 390 px in light.
+- Blockers: none. Not checked with a real account or a real phone sync. Not committed.
+- Next: correct a past day on the web and confirm it reaches the phone.
+
+## 2026-12-22 — claude-code (catch up with the phone's 2026-12-21/22 redesign)
+
+**Gap list: phone now vs web before this pass** (source: `Project-PAOS/docs`, `mobile/src`, read-only)
+
+| Area | Phone now | Web before |
+|---|---|---|
+| Brand | Butterfly logo, wings follow the theme | Leaf (`PaosLogo`) |
+| Icons | Own duotone set with a theme detail colour | Lucide everywhere |
+| Theme | 4 palettes (Forest, Ocean, Plum, Graphite) x light/dark/auto + text size; charcoal dark | 10 palettes, green dark |
+| Navigation | Ledger drawer: profile, search, areas with a live line, current area's pages with live badges, per-area Add | Static sidebar tree with domain colours and group headings |
+| Header | One quiet line, subtitle follows page state, shadow on scroll | Breadcrumbs with divider |
+| Bottom bar | Sliding accent marker | Filled pill tab |
+| Progress | Rings (budgets, goals, projects, day) | Flat bars |
+| People | "You gave / You got", Change type | Account list |
+| Accounts | What you have / What you owe / People; new account types | Grouped by type |
+| After saving | "Saved ₹450 · 38% of Food budget used" | No message |
+| Empty / error / 404 / loading | Animated scenes, shown whole | Static art |
+| Dates | Shared clock, rolls over at midnight | Computed on render |
+| Settings | Phone grouping | Longer section list |
+
+Not ported on purpose: the Pod assistant and AI insights (the web has no AI yet).
+
+**Owner correction, same day:** web format for desktop, not a copy of the phone. The phone-style drawer sidebar and one-line header were reverted to the web sidebar, breadcrumb top bar with search and in-page titles; Bills & EMIs got KPI tiles and a list + form split.
+
+**Done (not committed):** butterfly logo and icons (favicon, manifest, auth, loading); PAOS icon set; 4 phone palettes, auto/light/dark, text size; sidebar badges, sliding bottom bar on small screens, phone page names/order; Budgets, Bills & EMIs and Goals as their own pages (`/app/finance/{bills,goals}`); rings; "Lent & borrowed" with You gave / You got / Settle up and Change type; Accounts grouped with KPI tiles; budget line after saving; Workspace tasks on Health and Career; grouped Settings; animated scenes and a 404 page; shared clock. No schema changes.
+
+**Checked:** `tsc --noEmit` (shell) clean, vitest 31 passed, eslint 0 errors (56 warnings), production build OK. Vitest and Vite now `dedupe` React and styled-components (`packages/ui` has its own `node_modules`; tests failed with two Reacts). Browser against a **temporary local fake Supabase** (removed), not the real project: a sample of pages at 1440 and 390, light and dark, spread over the four palettes (not every page in every combination); settle up and add expense saved.
+
+**Not checked:** the real database; real touch devices; scene and page-transition motion (the preview pane was hidden, which stalls animation).
+
+**Still behind the phone:** Pod assistant and AI insights; CSV import; credit-card overview; per-month budget overrides and rollover; Budgets rows are not grouped Over / Almost / On track; Stats Trends and Calendar; Workouts week view unchanged; resume import/export; company detail; task reminders; app lock.
+
+## 2026-12-22 — claude-code (web polish and verification pass)
+- Workspace order is Overview, Tasks, Projects, Milestones, Goals (sidebar, bottom bar, tabs, ⌘K).
+- Contrast: darker light-mode muted, destructive and warning text tokens (`palettes.ts`, `ThemeProvider.tsx`); Home "Late" used an undefined variable.
+- Layout: `DataTable` now honours `hideBelow` by its own width (new `grow` column flag), tighter cells ≤480px; KPI tiles wrap without holes; panels go full width ≤1099px; older `phoneUi` sections use the same bordered panel as the desktop kit; header landscape no longer overlaps the greeting on phones.
+- Accessibility: 44px touch targets on coarse pointers / ≤767px (`GlobalStyles`, Tick, Check, toggles; rebuild `@ledgr/ui` after editing it), label on the recurring start date, KPI tiles answer Space as well as Enter.
+- Checked: `tsc --noEmit` clean, vitest 31 passed, eslint 0 errors (57 warnings). All 31 routes swept for overflow, contrast and unnamed controls at 1440 (light, dark), 1024 (dark, light) and 390 (dark, light); empty, error and loading states; task shortcuts, filters, bulk recategorise/delete, ⌘N, inline budget edit, palettes, areas-off, Workspace toggles, Goals/Milestones create/link/progress.
+- **All of it ran against a temporary local fake Supabase (removed), not the real project**: signing in would mean typing a password into the hosted project. Not checked on a real touch device.
+- Seen, not changed: a switched-off area's URL (e.g. `/app/health`) still renders when typed directly.
+
+## 2026-12-22 — claude-code (Planner → Workspace: Goals and Milestones)
+- Planner is now **Workspace**: Overview, Tasks, Projects, Goals, Milestones; Archive is a header button. Routes `/app/workspace/*` (`/app/planner/*` redirects). Areas and Resources pages removed; `planner.resources` rows are kept. Area id stays `planner`.
+- New `paos/workspacePages.tsx`, `paos/workspace.ts` (port of the phone's link rules and derived progress; keep both in step), `pages/WorkspacePage.tsx`, Settings › Workspace (`workspace.config` in `settings.kv`). Tables `planner.goals` / `planner.milestones` (mobile repo, `supabase/migrations/20261221140000_workspace.sql`, applied). Realtime covers them and `settings.kv`.
+- Fixed in passing: accounts of type Investment, Deposit, Loan and Other (added on the phone) did not show on the Accounts page; Finance "Plan" is now "Budgets"; moving a project to another area now moves its tasks.
+- Checked: `tsc --noEmit` clean. Browser at 1440 light and 375 dark/light against an **in-memory fake Supabase** (temporary, removed): create goal, milestones, project and tasks; link derivation; auto-complete; roll-ups; a simulated remote change; options off; goal delete; `/app/planner/*` redirect; no console errors. **Not checked against the real database or signed in** (sign-in would mean typing a password to the hosted project).
+
+### Parity gaps 2026-12-21
+From the phone's `docs/product/*.md` compared with the web code by search; not every screen was opened.
+- Finance: no CSV/Excel import; no credit-card overview (statement, cycle, pay bill); no per-month budget overrides or rollover controls; no Stats Trends or Calendar views; no "saved, x% of budget used" message after adding a transaction.
+- Health: step goal and diet targets are not synced (web shows the defaults); no Health Connect (device only); no reordering of habits or plan exercises.
+- Career: no resume export or import; no AI rewrite or insight; no company detail page.
+- Workspace: no reminders on tasks (web has no notifications); weekly repeat takes the weekday of the due date (no multi-day picker); no manual reordering of goals.
+- App-wide: no Ask PAOS; App lock, Hide amounts, backups and notifications are phone only by design.
+
+## 2026-12-21 — claude-code (web app cut to phone parity: nav, web-only features, Workspace)
+- Owner decision: the web app keeps only what the phone has. Sidebar, bottom bar and ⌘K (`apps/shell/src/config/navigation.ts`) now list Today, Finance (Overview, Transactions, Stats, Accounts, Plan, People, Groups, More), Health (Overview, Workouts, Diet, Habits, Body, Exercises, Foods), Career (Overview, Resume, Earnings, Learning), Planner (Overview, Tasks, Projects, Areas, Resources, Archive), Search, Settings, in the phone's order. Areas switched off in Settings › Areas (`areas.enabled`, new `useEnabledAreas` hook) are hidden everywhere; only the active area shows its pages. The sidebar footer (Dark / ⌘K buttons, user block), the Ask AI button, the notification bell, the top bar theme button and Home's own brand row were removed, so nothing is drawn twice.
+- Deleted 124 source files plus 5 tests and 2 gallery pages: Finance Bills/Investments/Inbox/Setup and all legacy API components (22 files), Health legacy sections and Targets (13), Career journal/skills/opportunities (8), Workspace (Projects/Goals/Milestones/Sprints/Tasks, 10), Chat, Agents, Ask AI assistant (10), Week, Review, Dashboard, Goals, Guide, Admin, OAuth callback, Settings Notifications/Connections/AI, the legacy API clients, vault sync, web push, notification store and hooks, design and kit galleries. Removed deps axios, date-fns, react-markdown, remark-gfm; lockfile refreshed.
+- Workspace vs Planner: Workspace was the older web copy of Planner. Nothing merged. Goals live in Finance › Plan (phone); sprints and milestones have no phone equivalent and are gone. `/app/workspace/*`, `/app/week` and other old URLs redirect (router.tsx).
+- No code needs the FastAPI backend any more, so `packages/shared/src/api/*` and the axios client are gone. The profile now comes from the Supabase session (`lib/profile.ts`); account deletion went with the API. Fixed `spacing[11]` in LoginPage and a Realtime "cannot add callbacks after subscribe()" rejection (StrictMode double connect) in `paos/realtime.ts`.
+- Checked: `tsc --noEmit` clean, vitest 31 passed, every kept route loads with no console errors at desktop and 390px (dark; light on two pages). Not checked: areas-off hiding, password change, profile save. ESLint still reports an existing `useDel` hook-rule error in `paos/healthPages.tsx` (not touched).
+
+## 2026-12-20 — claude-code (Home, Planner, Search, Settings restyled to the phone)
+- Home (`PaosHomePage.tsx`): PAOS mark + Search/Bell/Settings icons, greeting with initial avatar and landscape, green hero finance card (Income/Expense/Net, budget bar), four green area tiles, Up Next rows (icon, "Area · when", time/amount, square tick), calendar card (week strip, month grid, "N today / View agenda"), Quick Add tiles, sage insight card, meadow `Scene`; the web Dashboard stays below, labelled "(Web only feature)". New `apps/finance/src/paos/scene.tsx` (Scene, Landscape, `mix`, serif); `index.html` now loads Fraunces 600/700 upright (only italic 400 was loaded before).
+- Planner (`plannerPages.tsx`, `paos/ui.tsx`): hero Overview card with Add task, stat cards with icons, flat hairline cards for rows, square `Check` tick, kit `ProgressBar`, Focus project card, Areas with icon tiles, Scene footer. `Bar`/`WebOnly` restyled (sage track, gold-soft pill).
+- Search palette: sage selected row, flat panel (no shadow/blur). Settings: `AreaSettingsPage` rail is now grouped hairline cards with a sage active row (shared by all area settings pages); Settings sections keep their "(Web only feature)" labels.
+- Web-only pages (Chat, Goals, Workspace Tasks): removed glass gradients, blur and shadows in favour of the flat card tokens. Week, Review, Agents already used tokens only.
+- Checked in the browser pane (light + dark, desktop + 390px) with a dummy account and seeded tasks/project. Chat, Week, Review, Agents and Workspace pages could not be checked: they call the FastAPI backend, which is not running (skeletons only). `tsc --noEmit` in `apps/shell` clean.
+- Not done: task editor sheet and project detail not re-screenshotted; Settings section modules (ModuleGrid) inherit tokens but were not restyled individually.
+
+## 2026-12-20 — claude-code (UI kit finished: overlays, feedback, stats, scenes)
+- `packages/ui`: Sheet (xl free edge, grabber, round close), Dialog/Popover/Menu (opaque `sheet`, no blur, lg radius, sage hover), Tooltip, Switch/Checkbox, DatePicker (round days), DataTable, StatCard/KpiCard/InsightCard/Skeleton surfaces (no shadows, sage skeleton), ErrorState restyled. New exports: `Radio`, `Toast`, `SectionHeader`, `CardStats`, `SummaryCard`, `Scene`/`SCENE_KINDS`; `EmptyState` gained `scene`. No props removed.
+- Gallery: `apps/shell/src/pages/KitGalleryPage.tsx` at `/app/design/kit` (route added before `design/:key`). Checked in the browser pane, light + dark, desktop + 390px (reset to desktop). `UI-KIT.md` rewritten as the full reference.
+- Notes: `pnpm --filter @ledgr/ui build` can stall on pnpm's dependency check; `./node_modules/.bin/tsup` in `packages/ui` builds directly (DTS takes ~40s). `apps/finance/src/paos/ui.tsx` has its own SectionHeader/CardStats/SummaryCard that could move onto the kit's.
+
+## 2026-12-20 — claude-code (Finance web pages restyled to the phone's look)
+- `apps/finance/src/paos/ui.tsx` rewritten to the phone's primitives (names kept, so Career/Health/Planner pages inherit): hairline `ListRow`, rounded cream `RowCard` + soft `Thumb`, `Pill`, `SectionHeader`, kit-`ProgressBar` `Bar` (`$onHero` for the green card), `Hero`/`HeroLabel`/`HeroAmount`/`CardStats`, `SummaryCard`, round-chevron `MonthNav`, `WebOnlyBadge`; `Row`/`ListRow` wrap at ≤640px.
+- Pages: Overview (hero + Budget vs actual / Goals / Upcoming bills cards), Transactions (Income·Expense·Total bar, day groups with totals, RowCard rows, themed calendar), Stats (donut, 6-month bars with the current one gold, ranked rows), Accounts (net-worth hero, You have/You owe, groups by type), Plan (spending-limit hero), People + Groups (heroes, RowCards). Bills / Investments / Inbox / Setup keep their content and get a "(Web only feature)" label.
+- Bug fixed: `useSave` treated any row with a pre-made id as an update, so new transactions (TxForm sets the id) were sent without `created_at` and Supabase rejected them. It now decides by `created_at`.
+- Checked in the browser pane (light + dark, desktop + 390px) with seeded rows; `tsc --noEmit` in `apps/shell` clean. Not restyled in depth: More-tab forms, group expense/settle sheets, Transaction sheet editor (they inherit the new primitives only).
+
+## 2026-12-20 — claude-code (Health sync + phone-parity pages)
+- Shipped: Supabase `health` schema (11 tables mirroring the phone, RLS, triggers, `pgrst.db_schemas` extended; migration `20261220150000_health_sync.sql` in Project-PAOS, applied to `paos`). Phone sync registered in `personalSync.ts`. Web Health rebuilt as phone parity: `apps/finance/src/paos/health.ts` + `healthPages.tsx`, page `pages/PaosHealthPage.tsx`, router and nav edited (Overview, Workouts, Diet, Habits, Body, Exercises, Foods). Sleep and Targets kept, labelled "(Web only feature)".
+- Blockers: none known; not run against real data or a device (unverified). Old backend-API Health sections (nutrition, workouts, body, habits) are no longer routed; their files remain.
+- Next: browser-test with a synced account; web diet targets are phone defaults (prefs not synced).
+
+## 2026-12-20 — claude-code (Career & Learnings on the shared schema)
+- Shipped: Supabase schema `career` (9 tables mirroring the phone, RLS, applied to project paos) and web pages Overview, Resume (profile, roles, education, skills, certifications, projects, achievements, pay), Earnings (CTC history, by company, pay changes, CAGR; earnings maths ported to `paos/careerLogic.ts`) and Learning, in `apps/finance/src/paos/career*.ts(x)`, wired in `CareerPage.tsx` and the nav. Old Journal, Skills, Learning resources, Work log, Opportunities kept and labelled "(Web only feature)".
+- Not done: resume import/export, AI rewrites/insights, company detail page, CTC chart is bars not a step chart. Not tested against live data (unverified).
+
+## 2026-12-20 — claude-code (Supabase auth + Finance parity with mobile)
+- Shipped: sign-in, sign-up, password reset and Google login now use Supabase Auth (`packages/shared/src/lib/supabase.ts`; env in `apps/shell/.env.local`, not committed). API calls send `Authorization: Bearer`, sockets send `?token=`. New Finance screens (`apps/finance/src/paos/`: Overview, Transactions, Stats, Accounts, Plan) read and write the Supabase `finance` schema the phone syncs to (migration lives in the mobile repo, `supabase/migrations/20261220100000_finance_personal_sync.sql`). Nav labels Bills, Investments, Inbox and Setup "Web only".
+- Also: Finance › More (bills & EMIs with post/skip, favourites, tags, categories incl. the phone's default tree with the same ids), transaction search, calendar view, tags and favourites in the transaction form.
+- Groups and People on web (`paos/groups.ts`, `paos/groupPages.tsx`): people lend/borrow/repay; groups with equal/exact/percent/shares splits, balances with suggested payments, settle up, and the same personal-transaction rules as the phone. Groups shared with others are read-only on web. Editing an expense or members is not on web yet (delete and re-add).
+- Still missing vs phone: CSV/Excel import, per-month budget overrides and rollover, credit-card bill cycles, Stats trends/calendar heat map, bulk edit.
+- Blockers: Web only pages (Bills, Investments, Inbox, Setup, Workspace, Health, Career, chat, agents) still call the FastAPI backend, which is not running (needs the Supabase DB password; project-paos-api now authenticates with Supabase tokens). Not tested with a signed-in account. Old backend/ copy here is untouched and still uses its own login.
+- Next: Planner, Health, Career on the shared schema; move web-only Finance features onto it.
+
 ## 2026-12-18 — claude-code (README + all docs into docs/)
 - Shipped: root README.md written. All documentation moved into `docs/` (FEATURES, PROGRESS, SYSTEM_DESIGN from the root; frontend/docs/* to docs/frontend/), links fixed, `docs/README.md` index added, docs rule added to CLAUDE.md and AGENTS.md. No code changed. Repo renamed aios-web → project-paos-web.
 - Blockers: the vault's repo-sync spec still reads `PROGRESS.md` at the repo root; it now lives at `docs/PROGRESS.md`. Two code comments (`backend/alembic/versions/dc01_finance_departures.py`, `frontend/packages/ui/src/theme/tokens.ts`) still name the old `frontend/docs/` path.
@@ -1345,3 +1469,52 @@ branch is `redesign/phase4-loans` and is not merged or pushed.
 - Shipped: Journal initialized. Git baseline: 2026-07-06 workspace project/sprint/task management + LifeHeatmap; 2026-07-03 pre-Phase-5 WIP save; 2026-07-01 business settings page + health/nutrition UI.
 - Blockers: personal financial data in seed script (must be removed/gitignored before repo goes public — critical); scope tension with Ledgr unresolved.
 - Next: purge personal data from seed script; Phase 5 per SAAS_IMPLEMENTATION_PLAN.md.
+
+## 2026-12-20 — claude-code (two-way PAOS sync)
+- Shipped: `apps/finance/src/paos/realtime.ts` (`usePaosRealtime`, mounted from FinancePage + PlannerPage): Supabase Realtime on finance + planner tables, invalidates `['fin']`/`['pl']` (debounced, plus refetch on tab focus). Web saves now stamp `updated_at = max(now, prev+1)`; the server trigger `a_lww_guard` (mobile repo migration `20261220170000_realtime.sql`, applied) ignores any write older than stored data, so stale tabs can't overwrite phone edits. Shell `tsc` clean.
+- Blockers: none; not tested against a live phone/session.
+- Next: add Health/Career schemas to `TABLES` in realtime.ts when those web pages land.
+
+## 2026-12-20 — claude-code (web Home parity)
+- Shipped: `/app` now renders `apps/shell/src/pages/PaosHomePage.tsx` (router: new lazy import, index route swapped, old `DashboardPage` lazy import removed there). Sections in the phone's order, live from Supabase via `@ct/finance/paos/*` hooks + `usePaosRealtime`: greeting + first name, This month · Finance (spent, budget %, income/expense/net), Your areas tiles, Up next (planner tasks incl. overdue with tick, bills from `recurring`, scheduled workouts, today's unfinished habits; current + next 2, or 5 for another day), Calendar (Mon–Sun strip, dots, week paging), Quick add tiles, Insight line. The old canvas dashboard is kept underneath, labelled "Web only feature". Shell `tsc` clean (check final run).
+- Blockers: none. Not looked at in a browser; no live data check.
+- Next: Quick add opens area pages (no add dialogs pre-opened); no Customise-home sheet, area picker/first-run, coach-mark tours or bottom bar on web; Career not in Up next (phone's career agenda not ported).
+
+## 2026-12-20 — claude-code (web Search parity)
+- Shipped: ⌘K palette (`apps/shell/src/components/CommandPalette.tsx`) now does the phone's Search: typing runs debounced (180 ms) `ilike` queries over the synced Supabase schemas via `components/commandPalette/dataSearch.ts` — Finance (transactions, accounts, categories, bills, goals), Health (habits, plans, exercises, foods), Career (roles, skills, certifications, learnings, projects), Planner (tasks, projects, resources), Settings (fixed list). Same match columns and per-group limits as the phone, results grouped in phone order, "N more transactions" link, Actions (Add expense, New task, Ask AI), Recent searches (localStorage). Existing page-jump list kept as "Pages (Web only feature)". Log mode no longer triggers on any digit-containing query (only `>`).
+- Limits: web has no per-record pages, so hits open the section list page (not the record); no area on/off toggles or Hide-amounts on web, so all areas are searched and amounts always show. Not tested against live data/browser; shell `tsc` shows no errors in these files (3 pre-existing unrelated unused-var errors from other sessions).
+
+## 2026-12-20 — claude-code (web Settings parity)
+- Shipped: migration `20261220180000_settings_sync.sql` (mobile repo; applied to project bykitzqoyepugtrqrqiv; `pgrst.db_schemas` now ends `…career, settings`) creating `settings.kv` (RLS, touch + LWW triggers, realtime, grants). Phone: `personalSync.ts` syncs `areas.enabled`, `profile.name`, `theme`. Web: `packages/shared/src/lib/sharedSettings.ts`; new Settings tab "Areas & phone" (`PhoneSyncModules.tsx`: area switches shared with phone, sync explanation, device-only list); Appearance mode and Profile name push to the shared table; the phone's light/dark applies when that tab is opened. Existing tabs Notifications, Connections, AI labelled "(Web only feature)". Shell `tsc`, mobile `tsc` and `expo lint` clean.
+- Limits: web nav does not yet hide areas turned off (navigation.ts owned by another session); phone name/theme changes reach web only when the Areas & phone tab opens (name not applied to the web profile); settings-only edits on the phone push at the next sync trigger; no Export-my-data or per-section Privacy page on web; nothing tested against a live account/browser.
+
+## 2026-12-20 — claude-code (web auth + landing restyle)
+- Shipped: signed-out surfaces restyled to the phone (cream ground, deep-green hero panel with gold CTA and leaf logo, hairline inputs radius 14, cards 20/24, light + dark). `pages/auth/authScreen.tsx` is the shared chrome (`AuthFrame`, `Field`, `Btn` = kit Button); LoginPage (login/signup/Google, Supabase logic unchanged; old dark HUD removed), ForgotPassword, ResetPassword, VerifyEmail, GoogleAuthCallback, `LandingPage` + `landing/*` (rewritten: hero panel, the phone's four areas, principles), `legal/*` (PaosLogo header, support FAQ rewritten, contact email = the phone's legal contact), `EmailVerificationBanner`. All "control tower", "AI Life Operating System", "Vault synced", "7 agents" copy removed. `WelcomeWizard` is now the phone's first run: welcome, then "What do you want to track?" area picker (all ticked, keep at least one) that saves `areas.enabled` via `saveShared`. Checked in the browser pane: login, signup, forgot-password, landing; light + dark, desktop + 390px.
+- Limits: wizard, reset-password, verify-email and Google callback not seen in a browser; wizard's saved areas don't yet hide nav (navigation owned by another session); landing has no phone screenshots; the old landing pricing/BYOK section was dropped.
+- Next: wizard first-run tour (phone coach marks); favicon; unit tests for the wizard.
+
+## 2026-12-20 — claude-code (web shell chrome)
+- Shipped: TopBar/AppShell on the phone look (flat cream, hairline, round icon buttons, safe-area); BottomNav replaced by the floating capsule with the phone's 5 tabs (Home/Finance/Health/Career/Planner, active = deep-green pill); drawer bug fixed (it closed immediately on open); PAOS leaf favicon, PWA PNG icons, apple-touch-icon, manifest and theme-color in cream/forest. Checked in the browser pane at 390px, light + dark, plus the open drawer; desktop shell looked fine.
+- Limits: `/app` (Today) showed "couldn't load this page" during my check (500s from the dev server, not the shell); theme-color ignores the in-app toggle; manifest icons are not maskable; tablet width (768-1023) not checked.
+
+## 2026-12-21 — claude-code (web Health + Career restyle)
+- Shipped: new `apps/finance/src/paos/phoneUi.tsx` (phone-style blocks: PageTitle, Section, Hero + Stats, ListCard/Line, ItemRow, Pill, Tick, MacroLine, WebOnlyPage). Rewrote the display layer of `healthPages.tsx` (Overview with workout hero + routine + meals + tasks; Workouts week/plans/history + session logger; Diet week strip, kcal card, slot rows with tick; Habits routines + detail with streak card and 7-week heat strip; Body hero + trend + log; Exercises; Foods) and `careerPages.tsx` (Overview hero/growth tip/timeline, Resume sections as item rows, Earnings hero + stacked CTC step chart + by-company + pay changes, Learning segmented list with progress). Supabase data flow and forms unchanged. Web-only pages (Sleep, Targets, Journal, Skills, Learning resources, Work log, Opportunities) now carry the phone title row with a "Web only feature" tag. Fixed a bug: saving a pay record with blank Stock/Variable/One-time sent null and hit a NOT NULL constraint; blanks now save as 0.
+- Checked in the browser pane (dummy account; added a role, 2 pay records, food, 2 habits, weight, exercise, plan, workout): Career Overview/Earnings seen in light + dark; every Health/Career phone page loads with data and no horizontal overflow at 375px (checked by DOM, not by eye). Pane was hidden for most of the run, so most pages were not visually compared.
+- Limits: web-only pages call the legacy API, which returned 500s here (stuck on skeletons), so their content was not seen; only their header changed. Resume sheets, Learning and Diet add-meal flows not exercised in the browser. Phone's Health Connect/steps cards and AI buttons not mirrored.
+
+## 2026-12-21 — claude-code (web desktop layout system, step 1 of 4)
+- Shipped: `PageGrid`/`Panel`/`KpiStrip`/`KpiTile`/`PageHead`/`SplitPane`/`CardGrid`/`Spark` in `apps/finance/src/paos/ui.tsx` (docs/UI-KIT.md §3a). Every hero card on the area pages is now a KPI strip and the rest sits in 2–3 column grids: Finance (Overview, Transactions, Stats, Accounts, Plan, People, Groups), Planner (Overview, Tasks, Projects, Areas, Resources, Archive), Health (Overview, Workouts, Diet, Habits, Body), Career (Overview, Resume, Earnings, Learning), Home (`PaosHomePage.tsx`, 3-column dashboard). Transactions' List/Calendar toggle became a side-by-side calendar panel; Group detail shows Balances and Activity together.
+- Checked in the browser pane (dummy account): Home, Finance Overview/Transactions/Stats/Accounts, Planner Overview, Health Overview, Career Earnings at 1440 dark; Home + Finance at 1024 and 390; Home + Accounts in light. Not individually viewed: Plan, People, Groups, Workouts, Diet, Habits, Body, Resume, Learning, Tasks, Projects, Areas, Resources, Archive, More.
+- Limits / left for steps 2–4: per-page content redesign (richer panels, charts, SplitPane detail views) is step 2; sidebar cleanup and data bugs (e.g. Up next shows "Pay rentBook dentist" concatenated titles; Planner overdue/due-today counts) steps 3; polish step 4. `pnpm exec tsc --noEmit` in `apps/shell` has one error not from this work: `LoginPage.tsx(137)` spacing[11].
+
+
+## 2026-12-21 — claude-code (web page content redesign, step 2 of 4)
+- Shipped: desktop kit `paos/desk.tsx` + global Add `paos/add.tsx` (UI-KIT §3b). Finance: Overview (KPIs, 6-month bar chart, donut, budget vs actual, recent tx, bills, goals), Transactions (sortable/grouped DataTable, search + type/category/account/tag/day filters, multi-select bulk recategorise/delete, right-hand edit drawer, ⌘N, keyboard nav, day totals), Stats (donut with Uncategorised, trend, ranked list with icons), Accounts (grouped cards + detail), Plan (budgets table with inline edit, goals grid), People/Groups (list + detail pane). Planner: Tasks (list + detail panel, j/k/x/f/e/n, quick add clears and keeps focus), Projects status board + detail, Areas, Resources table, Archive; Home and Planner share `dueSummary`. Health: Workouts week grid + history table, Diet meal-log table + macros, Habits grid with streaks/heat map, Body line chart + table, Foods/Exercises tables; Career Earnings stepped chart + pay-changes table. Home: quick-add tiles and "+" open real Add dialogs; TopBar Add button. Settings › Appearance palette picker restored. `useDel` ESLint error fixed. `PageHead` wraps actions below the title on narrow screens.
+- Checked in the browser pane (dummy account; 1440 dark unless noted): Finance Overview/Transactions (+ edit drawer), Stats, Accounts, Plan; Planner Tasks/Overview (due today 0 / overdue 3 matches Home); Home + Add task dialog (added a task); Finance at 390; Transactions at 1024 light; Health Workouts/Habits and Career Earnings in light. `tsc --noEmit` clean.
+- Not viewed / limits: bulk actions, ⌘N, filters and j/k/x/f/e/n shortcuts not exercised by hand (code only); Projects, Areas, Resources, Archive, Diet, Body, Foods, Exercises, People, Groups, Settings palette picker not viewed; 1024 and 390 mostly Finance only; many screenshots caught the page fade-in, so fine detail was not inspected. Career Overview/Resume/Learning and Health Overview are still phoneUi-style (only lightly changed).
+- Left for steps 3–4: sidebar fixes, remaining bugs, polish; seed data still has concatenated task titles from the old quick-add bug ("Pay rentBook dentist").
+
+## 2026-12-22 — claude-code (landing page rewrite + legal/support accuracy)
+- Shipped: `/` rewritten to persuade (problem → areas → why → where data lives → start → FAQ → CTA), live hero preview (sample data), connected four-areas illustration, area scenes, scroll reveals (reduced-motion safe). Meta/OG tags and manifest description. Privacy Policy rewritten to match what the web actually does; fixed "Last updated = today" on Privacy and Terms; Support no longer promises 24h replies or business hours.
+- Rule: every landing claim must be true in the product today.
+- Open: owner/legal review of the policy; no self-serve account deletion or export on web; phone↔web sync never tested on a live account; phone privacy text (`mobile/src/core/legal/docs.ts`) still says personal data is never sent, which is wrong with sync on; OG image needs an absolute URL once a domain exists.

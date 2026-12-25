@@ -8,7 +8,7 @@ beforeEach(() => {
 
 describe('authStore', () => {
   describe('partialize', () => {
-    it('persists only isAuthenticated — not user, email, or is_admin', () => {
+    it('persists only isAuthenticated — not the user profile', () => {
       useAuthStore.getState().setAuthenticated(true)
       useAuthStore.getState().setUser({
         id: 'user-1',
@@ -16,7 +16,6 @@ describe('authStore', () => {
         name: 'Test User',
         picture_url: null,
         auth_provider: 'password',
-        is_admin: true,
       })
 
       const stored = JSON.parse(localStorage.getItem('ct-auth') ?? '{}')

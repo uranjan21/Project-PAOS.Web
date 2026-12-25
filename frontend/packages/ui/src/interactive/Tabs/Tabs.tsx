@@ -73,29 +73,25 @@ const mobileScroll = css`
   }
 `;
 
+/* Phone: every tab / choice row is text with a gold underline under the active option
+   (mobile/src/ui/TextTabs.tsx). `pills` = Chip look (selected = deep green, white text).
+   `segmented` has no sage track on the phone, so it now renders as underline tabs too. */
+const underlineList = css`
+  display: flex;
+  align-items: center;
+  gap: 0;
+  border-bottom: 1px solid ${({ theme }) => theme.color.subtle};
+  ${mobileScroll}
+`;
 const listStyles = {
-  underline: css`
-    display: flex;
-    align-items: center;
-    gap: 0;
-    border-bottom: 1px solid ${({ theme }) => theme.color.border};
-    ${mobileScroll}
-  `,
+  underline: underlineList,
   pills: css`
     display: inline-flex;
     align-items: center;
-    gap: ${({ theme }) => theme.spacing[1]};
+    gap: ${({ theme }) => theme.spacing[1.5]};
     ${mobileScroll}
   `,
-  segmented: css`
-    display: inline-flex;
-    align-items: center;
-    gap: ${({ theme }) => `${theme.spacing[0.5]}`};
-    padding: ${({ theme }) => `${theme.spacing[1]}`};
-    background: ${({ theme }) => theme.color.muted};
-    border-radius: ${({ theme }) => theme.radii.lg};
-    ${mobileScroll}
-  `,
+  segmented: underlineList,
 };
 
 const StyledList = styled.div<{ $variant: TabsVariant }>`
@@ -109,39 +105,33 @@ export function TabsList({ children, className }: { children: ReactNode; classNa
 
 /* ── TabsTrigger ─────────────────────────────────────────────────────── */
 
+const underlineTrigger = css<{ $selected: boolean }>`
+  padding: ${({ theme }) => `${theme.spacing[2]} ${theme.spacing[3.5]}`};
+  border: none;
+  border-bottom: 3px solid ${({ $selected, theme }) => ($selected ? theme.color.primary : 'transparent')};
+  border-radius: 0;
+  color: ${({ $selected, theme }) => ($selected ? theme.color.foreground : theme.color.mutedForeground)};
+  font-weight: ${({ $selected, theme }) => ($selected ? theme.typography.fontWeight.semibold : theme.typography.fontWeight.medium)};
+  margin-bottom: -1px;
+  background: transparent;
+  &:hover:not(:disabled) { color: ${({ theme }) => theme.color.foreground}; }
+`;
 const triggerStyles = {
-  underline: css<{ $selected: boolean }>`
-    padding: ${({ theme }) => `${theme.spacing[2]} ${theme.spacing[4]}`};
-    border: none;
-    border-bottom: 2px solid ${({ $selected, theme }) => ($selected ? theme.color.primary : 'transparent')};
-    color: ${({ $selected, theme }) => ($selected ? theme.color.primary : theme.color.mutedForeground)};
-    font-weight: ${({ theme }) => theme.typography.fontWeight.medium};
-    margin-bottom: -1px;
-    background: transparent;
-    &:hover:not(:disabled) { color: ${({ theme }) => theme.color.foreground}; }
-  `,
+  underline: underlineTrigger,
   pills: css<{ $selected: boolean }>`
-    padding: ${({ theme }) => `${theme.spacing[2]} ${theme.spacing[3]}`};
-    border-radius: ${({ theme }) => theme.radii.md};
-    color: ${({ $selected, theme }) => ($selected ? theme.color.primaryForeground : theme.color.foreground)};
-    background: ${({ $selected, theme }) => ($selected ? theme.color.primary : 'transparent')};
+    height: 30px;
+    padding: 0 ${({ theme }) => theme.spacing[4]};
+    border-radius: ${({ theme }) => theme.radii.full};
+    border: 1px solid ${({ $selected, theme }) => ($selected ? theme.color.primaryDeep : theme.color.border)};
+    color: ${({ $selected, theme }) => ($selected ? theme.color.heroForeground : theme.color.mutedForeground)};
+    background: ${({ $selected, theme }) => ($selected ? theme.color.primaryDeep : theme.color.card)};
     font-weight: ${({ theme }) => theme.typography.fontWeight.medium};
+    font-size: ${({ theme }) => theme.typography.fontSize.sm};
     &:hover:not(:disabled) {
-      background: ${({ $selected, theme }) => ($selected ? theme.color.primaryHover : theme.color.muted)};
+      color: ${({ $selected, theme }) => ($selected ? theme.color.heroForeground : theme.color.foreground)};
     }
   `,
-  segmented: css<{ $selected: boolean }>`
-    padding: ${({ theme }) => `${theme.spacing[1]} ${theme.spacing[4]}`};
-    border-radius: ${({ theme }) => theme.radii.md};
-    color: ${({ $selected, theme }) => ($selected ? theme.color.foreground : theme.color.mutedForeground)};
-    background: ${({ $selected, theme }) => ($selected ? theme.color.card : 'transparent')};
-    box-shadow: ${({ $selected, theme }) => ($selected ? theme.elevation[1] : 'none')};
-    font-weight: ${({ theme }) => theme.typography.fontWeight.medium};
-    font-size: ${({ theme }) => theme.typography.fontSize.base};
-    &:hover:not(:disabled) {
-      background: ${({ $selected, theme }) => ($selected ? theme.color.card : theme.color.background)};
-    }
-  `,
+  segmented: underlineTrigger,
 };
 
 const StyledTrigger = styled.button<{ $selected: boolean; $variant: TabsVariant }>`

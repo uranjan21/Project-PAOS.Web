@@ -31,8 +31,7 @@ const Row = styled.div<{ $gap?: string; $align?: string }>`
 const Surface = styled.div`
   background: ${({ theme }) => theme.surface.card};
   border: 1px solid ${({ theme }) => theme.surface.border};
-  border-radius: ${({ theme }) => theme.radii.md};
-  box-shadow: ${({ theme }) => theme.surface.shadow};
+  border-radius: ${({ theme }) => theme.radii.lg};
   overflow: hidden;
   width: 100%;
 `;
@@ -239,8 +238,7 @@ const KpiStrip = styled.div<{ $count: number }>`
 const KpiTile = styled.div`
   background: ${({ theme }) => theme.surface.card};
   border: 1px solid ${({ theme }) => theme.surface.border};
-  border-radius: ${({ theme }) => theme.radii.md};
-  box-shadow: ${({ theme }) => theme.surface.shadow};
+  border-radius: ${({ theme }) => theme.radii.lg};
   padding: ${({ theme }) => theme.spacing[4]};
 
   display: flex;

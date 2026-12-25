@@ -1,17 +1,24 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { DEFAULT_PALETTE_ID } from '@ct/shared/theme/palettes'
+import { DEFAULT_PALETTE_ID, type TextSize } from '@ct/shared/theme/palettes'
 
-type Theme = 'dark' | 'light'
+export type ThemeMode = 'dark' | 'light' | 'auto'
+
+/** What is on screen for a stored mode. */
+export const resolveMode = (mode: ThemeMode): 'light' | 'dark' =>
+  mode !== 'auto' ? mode : typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 
 interface UIState {
   sidebarOpen: boolean
   setSidebarOpen: (v: boolean) => void
   toggleSidebar: () => void
 
-  theme: Theme
-  setTheme: (t: Theme) => void
+  theme: ThemeMode
+  setTheme: (t: ThemeMode) => void
   toggleTheme: () => void
+
+  textSize: TextSize
+  setTextSize: (s: TextSize) => void
 
   palette: string
   setPalette: (p: string) => void
@@ -19,24 +26,8 @@ interface UIState {
   cmdPaletteOpen: boolean
   setCmdPaletteOpen: (v: boolean) => void
 
-  assistantOpen: boolean
-  setAssistantOpen: (v: boolean) => void
-  toggleAssistant: () => void
-
-  captureModalOpen: boolean
-  setCaptureModalOpen: (v: boolean) => void
-
-  addTaskModalOpen: boolean
-  addTaskDefaultProjectId: string | undefined
-  addTaskDefaultSprintId: string | undefined
-  setAddTaskModalOpen: (open: boolean, projectId?: string, sprintId?: string) => void
-
   recentPages: string[]
   pushRecentPage: (path: string) => void
-
-  collapsedSections: Record<string, boolean>
-  setSectionCollapsed: (key: string, collapsed: boolean) => void
-  toggleSectionCollapsed: (key: string) => void
 }
 
 export const useUIStore = create<UIState>()(
@@ -48,7 +39,10 @@ export const useUIStore = create<UIState>()(
 
       theme: 'light',
       setTheme: (t) => set({ theme: t }),
-      toggleTheme: () => set((s) => ({ theme: s.theme === 'dark' ? 'light' : 'dark' })),
+      toggleTheme: () => set((s) => ({ theme: resolveMode(s.theme) === 'dark' ? 'light' : 'dark' })),
+
+      textSize: 'default',
+      setTextSize: (textSize) => set({ textSize }),
 
       palette: DEFAULT_PALETTE_ID,
       setPalette: (p) => set({ palette: p }),
@@ -56,37 +50,13 @@ export const useUIStore = create<UIState>()(
       cmdPaletteOpen: false,
       setCmdPaletteOpen: (v) => set({ cmdPaletteOpen: v }),
 
-      assistantOpen: false,
-      setAssistantOpen: (v) => set({ assistantOpen: v }),
-      toggleAssistant: () => set((s) => ({ assistantOpen: !s.assistantOpen })),
-
-      captureModalOpen: false,
-      setCaptureModalOpen: (v) => set({ captureModalOpen: v }),
-
-      addTaskModalOpen: false,
-      addTaskDefaultProjectId: undefined,
-      addTaskDefaultSprintId: undefined,
-      setAddTaskModalOpen: (open, projectId, sprintId) => set({
-        addTaskModalOpen: open,
-        addTaskDefaultProjectId: projectId,
-        addTaskDefaultSprintId: sprintId,
-      }),
-
       recentPages: [],
       pushRecentPage: (path) => set((s) => {
         const filtered = s.recentPages.filter(p => p !== path)
         return { recentPages: [path, ...filtered].slice(0, 5) }
       }),
-
-      collapsedSections: {},
-      setSectionCollapsed: (key, collapsed) => set((s) => ({
-        collapsedSections: { ...s.collapsedSections, [key]: collapsed }
-      })),
-      toggleSectionCollapsed: (key) => set((s) => ({
-        collapsedSections: { ...s.collapsedSections, [key]: !s.collapsedSections[key] }
-      })),
     }),
-    { name: 'ct-ui', partialize: (s) => ({ theme: s.theme, palette: s.palette, collapsedSections: s.collapsedSections }) }  // don't persist sidebarOpen — desktop always shows; mobile always starts closed
+    { name: 'ct-ui', partialize: (s) => ({ theme: s.theme, palette: s.palette, textSize: s.textSize }) }  // don't persist sidebarOpen — desktop always shows; mobile always starts closed
   )
 )
 

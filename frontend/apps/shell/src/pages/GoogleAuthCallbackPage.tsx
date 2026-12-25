@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import styled, { keyframes, css } from 'styled-components'
-import { api } from '@ct/shared/api/client'
+import { authLinkError, supabase } from '@ct/shared/lib/supabase'
 import { useAuthStore } from '@ct/shared/stores/authStore'
 import { CheckCircle2, XCircle, Loader2 } from 'lucide-react'
+import { Button, PaosLogo } from '@ledgr/ui'
 
 const spin = keyframes`
   from { transform: rotate(0deg); }
@@ -23,6 +24,8 @@ const scaleIn = keyframes`
 const Root = styled.div`
   min-height: 100dvh;
   display: flex;
+  flex-direction: column;
+  gap: ${({ theme }) => theme.spacing[5]};
   align-items: center;
   justify-content: center;
   background: ${({ theme }) => theme.color.background};
@@ -33,13 +36,12 @@ const Card = styled.div`
   text-align: center;
   width: 100%;
   max-width: 380px;
-  padding: ${({ theme }) => `${theme.spacing[12]} ${theme.spacing[10]}`};
-  border-radius: ${({ theme }) => theme.radii.md};
+  box-sizing: border-box;
+  padding: ${({ theme }) => `${theme.spacing[10]} ${theme.spacing[6]}`};
+  border-radius: ${({ theme }) => theme.radii.xl};
   background: ${({ theme }) => theme.color.card};
   border: 1px solid ${({ theme }) => theme.color.border};
-  box-shadow: ${({ theme }) => theme.elevation[3]};
-  animation: ${fadeInUp} 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  will-change: transform, opacity;
+  animation: ${fadeInUp} 0.4s cubic-bezier(0.2, 0, 0, 1) forwards;
 `
 
 const IconWrapper = styled.div<{ $status: 'loading' | 'success' | 'error' }>`
@@ -52,12 +54,12 @@ const IconWrapper = styled.div<{ $status: 'loading' | 'success' | 'error' }>`
   margin: ${({ theme }) => `0 auto ${theme.spacing[6]}`};
   
   background: ${({ theme, $status }) => 
-    $status === 'success' ? `color-mix(in srgb, ${theme.color.success} 12%, transparent)` :
+    $status === 'success' ? theme.color.sage :
     $status === 'error' ? `color-mix(in srgb, ${theme.color.destructive} 12%, transparent)` :
     `color-mix(in srgb, ${theme.color.mutedForeground} 12%, transparent)`};
     
   color: ${({ theme, $status }) =>
-    $status === 'success' ? theme.color.success :
+    $status === 'success' ? theme.color.sageText :
     $status === 'error' ? theme.color.destructive :
     theme.color.primary};
 
@@ -89,27 +91,11 @@ const ContentWrapper = styled.div`
   animation: ${fadeInUp} 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 `
 
-const BackLink = styled.button`
-  margin-top: ${({ theme }) => theme.spacing[6]};
-  padding: ${({ theme }) => `${theme.spacing[2]} ${theme.spacing[4]}`};
-  border: 1px solid ${({ theme }) => theme.color.border};
-  border-radius: ${({ theme }) => theme.radii.sm};
-  background: transparent;
-  color: ${({ theme }) => theme.color.foreground};
-  font-family: ${({ theme }) => theme.typography.fontFamily.sans};
-  font-size: ${({ theme }) => theme.typography.fontSize.sm};
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 120ms;
-
-  &:hover { background: ${({ theme }) => theme.color.muted}; }
-`
 
 export function GoogleAuthCallbackPage() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const setAuthenticated = useAuthStore(s => s.setAuthenticated)
-  const setUser = useAuthStore(s => s.setUser)
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading')
   const [errorMsg, setErrorMsg] = useState('')
   const submitted = useRef(false)
@@ -120,9 +106,7 @@ export function GoogleAuthCallbackPage() {
     if (submitted.current) return
     submitted.current = true
 
-    const code = searchParams.get('code')
-    const state = searchParams.get('state')
-    const error = searchParams.get('error')
+    const error = searchParams.get('error') ?? authLinkError
 
     if (error) {
       setStatus('error')
@@ -130,33 +114,28 @@ export function GoogleAuthCallbackPage() {
       return
     }
 
-    if (!code || !state) {
-      setStatus('error')
-      setErrorMsg('Missing authorization code')
-      return
-    }
-
     let isMounted = true
 
-    api.post('/auth/google/callback', { code, state })
-      .then(({ data }) => {
+    supabase.auth.getSession()
+      .then(({ data: sess }) => {
+        if (!sess.session) throw new Error('Google didn’t finish signing you in. Try again.')
         if (!isMounted) return
         setStatus('success')
         setAuthenticated(true)
-        if (data.user) setUser(data.user)
         setTimeout(() => isMounted && navigate('/app'), 1500)
       })
       .catch((err) => {
         if (!isMounted) return
         setStatus('error')
-        setErrorMsg(err.response?.data?.detail || 'Authentication failed')
+        setErrorMsg(err?.message || 'Authentication failed')
       })
       
     return () => { isMounted = false }
-  }, [navigate, searchParams, setAuthenticated, setUser])
+  }, [navigate, searchParams, setAuthenticated])
 
   return (
     <Root>
+      <PaosLogo size={40} />
       <Card>
         <ContentWrapper key={status}>
           <IconWrapper $status={status}>
@@ -178,9 +157,9 @@ export function GoogleAuthCallbackPage() {
           </Detail>
 
           {status === 'error' && (
-            <BackLink type="button" onClick={() => navigate('/login')}>
-              Back to sign in
-            </BackLink>
+            <div style={{ marginTop: 24 }}>
+              <Button variant="outline" fullWidth onClick={() => navigate('/login')}>Back to sign in</Button>
+            </div>
           )}
         </ContentWrapper>
       </Card>

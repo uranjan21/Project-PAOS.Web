@@ -1,220 +1,110 @@
 /**
- * Palette catalog — Appearance → Settings lets the user pick one of these.
- * Each palette supplies a full light + dark color set; mode (light/dark) stays
- * an orthogonal toggle. Shadows, radii, and typography are shared across all
- * palettes (see ctTheme.ts) so switching palette only repaints color.
- *
- * FULL-COLOUR RULE (set 2026-08-06). Colour here is deliberately SATURATED —
- * vivid semantic hues, high-contrast near-black/near-white text, bright accents.
- * A brief soft/muted pass the same day was reversed on Utsav's call; do not
- * re-mute these values.
- *
- * Bold is not the same as unreadable, and the two are easy to confuse. The
- * hues below are vivid AND legible, which mostly means picking the deeper step
- * of a bright ramp for fills that carry white text (green-700 rather than
- * green-600), and pairing genuinely bright colours with dark ink instead of
- * dimming them. Enforced by
- * `node --experimental-strip-types scripts/palette-contrast.ts` — AA (4.5:1) on
- * text pairs, 7:1 foreground-on-surface. Run it after touching any value here.
+ * The four colour themes, ported from the phone: `mobile/src/theme/tokens.ts` (palettes) and
+ * `theme.ts` (`colorsFor`). Change them there first, then here. Light is warm cream, dark is
+ * neutral charcoal tinted a few percent with the theme hue.
  */
+export type PaletteId = 'teal' | 'ocean' | 'plum' | 'graphite'
+export type Scheme = 'light' | 'dark'
+
 export interface PaletteColors {
-  background: string
-  foreground: string
-  card: string
-  cardForeground: string
-  popover: string
-  popoverForeground: string
-  muted: string
-  mutedForeground: string
-  primary: string
-  primaryForeground: string
-  primaryHover: string
-  accent: string
-  accentForeground: string
-  destructive: string
-  destructiveForeground: string
-  success: string
-  successForeground: string
-  warning: string
-  warningForeground: string
-  info: string
-  infoForeground: string
-  border: string
-  input: string
-  ring: string
-  overlay: string
+  background: string; foreground: string; card: string; cardForeground: string; popover: string; popoverForeground: string
+  muted: string; mutedForeground: string; primary: string; primaryForeground: string; primaryHover: string
+  accent: string; accentForeground: string; destructive: string; destructiveForeground: string
+  success: string; successForeground: string; warning: string; warningForeground: string; info: string; infoForeground: string
+  border: string; input: string; ring: string; overlay: string; subtle: string; primaryText: string; accentText: string; warningText: string
+  /** The small detail on icons, the logo's upper wings and the navigation marker. */
+  iconAccent: string
+  sage: string; sageText: string; goldSoft: string; chartTrack: string; skeleton: string
+  primaryDeep: string; heroEnd: string; heroForeground: string; heroMuted: string; sheet: string; tabBar: string
 }
 
-export interface Palette {
-  id: string
-  label: string
-  /** Swatch preview shown in the picker: [background, primary, accent] */
-  swatch: [string, string, string]
-  light: PaletteColors
-  dark: PaletteColors
-}
+export interface Palette { id: PaletteId; label: string; swatch: [string, string, string]; light: PaletteColors; dark: PaletteColors }
 
-/**
- * Semantic hues are CONSTANT across palettes — "destructive" is an identity,
- * not decoration, same rationale as the domain colours in ctTheme.ts. They used
- * to drift per palette (#DC2626 in monochrome, a dusty #C0392B elsewhere) for
- * no stated reason, which is also how half of them ended up below AA.
- *
- * LIGHT: the deepest-but-still-vivid step that clears 4.5:1 BOTH as text on the
- * most tinted background in the catalog (#F2E9DC, beige-cashmere) and under
- * white text as a fill. Roughly the 700 step. The old 600s were failing badly
- * as text — #16A34A at 3.16:1, #D97706 at 3.05:1 — so this is more saturated
- * than what shipped before, not less.
- *
- * DARK: the BRIGHT end of each ramp (these are the boldest values in the file)
- * paired with dark ink. Pairing #F87171 with white was the old bug — 2.77:1;
- * dimming the red would have been the wrong fix, so the ink changed instead.
- */
-const SEMANTIC_LIGHT = {
-  destructive: '#CA2323', destructiveForeground: '#FFFFFF',
-  success: '#147839', successForeground: '#FFFFFF',
-  warning: '#A94E08', warningForeground: '#FFFFFF',
-  info: '#0369A1', infoForeground: '#FFFFFF',
-} as const
+interface Source { id: PaletteId; label: string; hue: string; detail: Record<Scheme, string>; hero: Record<Scheme, [string, string]> }
 
-const SEMANTIC_DARK = {
-  destructive: '#F87171', destructiveForeground: '#450A0A',
-  success: '#4ADE80', successForeground: '#052E16',
-  warning: '#FCD34D', warningForeground: '#3A2606',
-  info: '#38BDF8', infoForeground: '#082F49',
-} as const
-
-export const PALETTES: Palette[] = [
-  {
-    id: 'monochrome',
-    label: 'Monochrome',
-    swatch: ['#FAFAF9', '#1C1917', '#CA8A04'],
-    light: {
-      background: '#FAFAF9', foreground: '#0C0A09', card: '#FFFFFF', cardForeground: '#0C0A09',
-      popover: '#FFFFFF', popoverForeground: '#0C0A09', muted: '#F5F5F4', mutedForeground: '#57534E',
-      primary: '#1C1917', primaryForeground: '#FAFAF9', primaryHover: '#292524',
-      accent: '#CA8A04', accentForeground: '#1A1200',
-      ...SEMANTIC_LIGHT,
-      border: '#E7E5E4', input: '#E7E5E4', ring: '#CA8A04', overlay: 'rgba(12, 10, 9, 0.45)',
-    },
-    dark: {
-      background: '#0C0A09', foreground: '#FAFAF9', card: '#1C1917', cardForeground: '#FAFAF9',
-      popover: '#1C1917', popoverForeground: '#FAFAF9', muted: '#292524', mutedForeground: '#A8A29E',
-      primary: '#FAFAF9', primaryForeground: '#0C0A09', primaryHover: '#E7E5E4',
-      accent: '#CA8A04', accentForeground: '#0C0A09',
-      ...SEMANTIC_DARK,
-      border: '#44403C', input: '#44403C', ring: '#CA8A04', overlay: 'rgba(0, 0, 0, 0.70)',
-    },
-  },
-  {
-    id: 'mushroom-taupe',
-    label: 'Mushroom Taupe',
-    swatch: ['#F3EFEA', '#6B5B4F', '#C2703F'],
-    light: {
-      background: '#F3EFEA', foreground: '#2B2521', card: '#FFFFFF', cardForeground: '#2B2521',
-      popover: '#FFFFFF', popoverForeground: '#2B2521', muted: '#EDE6DE', mutedForeground: '#6F6155',
-      primary: '#6B5B4F', primaryForeground: '#FAF7F3', primaryHover: '#584A40',
-      accent: '#C2703F', accentForeground: '#211004',
-      ...SEMANTIC_LIGHT,
-      border: '#E0D6CB', input: '#E0D6CB', ring: '#C2703F', overlay: 'rgba(43, 37, 33, 0.45)',
-    },
-    dark: {
-      background: '#211C19', foreground: '#F3EFEA', card: '#2D2622', cardForeground: '#F3EFEA',
-      popover: '#2D2622', popoverForeground: '#F3EFEA', muted: '#382F29', mutedForeground: '#B3A395',
-      primary: '#C9B8A8', primaryForeground: '#211C19', primaryHover: '#D9CBBE',
-      accent: '#C68A68', accentForeground: '#211C19',
-      ...SEMANTIC_DARK,
-      border: '#453B34', input: '#453B34', ring: '#C68A68', overlay: 'rgba(0, 0, 0, 0.70)',
-    },
-  },
-  {
-    id: 'seashell-mauve',
-    label: 'Seashell + Mauve',
-    swatch: ['#FBF3F0', '#8E5B6E', '#D1728F'],
-    light: {
-      background: '#FBF3F0', foreground: '#2E1F26', card: '#FFFFFF', cardForeground: '#2E1F26',
-      popover: '#FFFFFF', popoverForeground: '#2E1F26', muted: '#F4E4E6', mutedForeground: '#7D6169',
-      primary: '#8E5B6E', primaryForeground: '#FFFFFF', primaryHover: '#764A5B',
-      accent: '#D1728F', accentForeground: '#2B0C18',
-      ...SEMANTIC_LIGHT,
-      border: '#E9D3D8', input: '#E9D3D8', ring: '#D1728F', overlay: 'rgba(46, 31, 38, 0.45)',
-    },
-    dark: {
-      background: '#241820', foreground: '#FBF3F0', card: '#301F29', cardForeground: '#FBF3F0',
-      popover: '#301F29', popoverForeground: '#FBF3F0', muted: '#3B2732', mutedForeground: '#C2A6B0',
-      primary: '#D9A8B8', primaryForeground: '#241820', primaryHover: '#E5BCC9',
-      accent: '#D296AA', accentForeground: '#241820',
-      ...SEMANTIC_DARK,
-      border: '#4A3440', input: '#4A3440', ring: '#D296AA', overlay: 'rgba(0, 0, 0, 0.70)',
-    },
-  },
-  {
-    id: 'beige-cashmere',
-    label: 'Beige + Cashmere',
-    swatch: ['#F2E9DC', '#7F6A4E', '#D4A45C'],
-    light: {
-      background: '#F2E9DC', foreground: '#2A2118', card: '#FFFFFF', cardForeground: '#2A2118',
-      popover: '#FFFFFF', popoverForeground: '#2A2118', muted: '#EAE0CF', mutedForeground: '#736247',
-      primary: '#7F6A4E', primaryForeground: '#FFFFFF', primaryHover: '#6B583F',
-      accent: '#D4A45C', accentForeground: '#231A08',
-      ...SEMANTIC_LIGHT,
-      border: '#DDCEB4', input: '#DDCEB4', ring: '#D4A45C', overlay: 'rgba(42, 33, 24, 0.45)',
-    },
-    dark: {
-      background: '#1E1811', foreground: '#F2E9DC', card: '#2A2118', cardForeground: '#F2E9DC',
-      popover: '#2A2118', popoverForeground: '#F2E9DC', muted: '#352B1F', mutedForeground: '#BCAB8D',
-      primary: '#D8C4A4', primaryForeground: '#1E1811', primaryHover: '#E6D6BC',
-      accent: '#CBA97C', accentForeground: '#1E1811',
-      ...SEMANTIC_DARK,
-      border: '#453824', input: '#453824', ring: '#CBA97C', overlay: 'rgba(0, 0, 0, 0.70)',
-    },
-  },
-  {
-    id: 'vanilla-noir',
-    label: 'Vanilla + Noir',
-    swatch: ['#FBF6E9', '#171512', '#E8C46A'],
-    light: {
-      background: '#FBF6E9', foreground: '#1A1815', card: '#FFFFFF', cardForeground: '#1A1815',
-      popover: '#FFFFFF', popoverForeground: '#1A1815', muted: '#F3EACD', mutedForeground: '#6B6350',
-      primary: '#171512', primaryForeground: '#FBF6E9', primaryHover: '#2A2621',
-      accent: '#E8C46A', accentForeground: '#1E1703',
-      ...SEMANTIC_LIGHT,
-      border: '#E8DDB8', input: '#E8DDB8', ring: '#E8C46A', overlay: 'rgba(26, 24, 21, 0.50)',
-    },
-    dark: {
-      background: '#100E0C', foreground: '#FBF6E9', card: '#1A1815', cardForeground: '#FBF6E9',
-      popover: '#1A1815', popoverForeground: '#FBF6E9', muted: '#242017', mutedForeground: '#B5AC93',
-      primary: '#F3EACD', primaryForeground: '#100E0C', primaryHover: '#FFF6DE',
-      accent: '#E0C88A', accentForeground: '#100E0C',
-      ...SEMANTIC_DARK,
-      border: '#37311F', input: '#37311F', ring: '#E0C88A', overlay: 'rgba(0, 0, 0, 0.75)',
-    },
-  },
-  {
-    id: 'smoky-blue-ivory',
-    label: 'Smoky Blue + Ivory',
-    swatch: ['#F7F3EA', '#4A6373', '#5B93AB'],
-    light: {
-      background: '#F7F3EA', foreground: '#1E262C', card: '#FFFFFF', cardForeground: '#1E262C',
-      popover: '#FFFFFF', popoverForeground: '#1E262C', muted: '#ECE6D6', mutedForeground: '#56646B',
-      primary: '#4A6373', primaryForeground: '#FFFFFF', primaryHover: '#3B5160',
-      accent: '#5B93AB', accentForeground: '#07161C',
-      ...SEMANTIC_LIGHT,
-      border: '#DAD2BE', input: '#DAD2BE', ring: '#5B93AB', overlay: 'rgba(30, 38, 44, 0.45)',
-    },
-    dark: {
-      background: '#141A1E', foreground: '#F7F3EA', card: '#1E262C', cardForeground: '#F7F3EA',
-      popover: '#1E262C', popoverForeground: '#F7F3EA', muted: '#28323A', mutedForeground: '#A9B7BE',
-      primary: '#9FB6C0', primaryForeground: '#141A1E', primaryHover: '#B4C7CF',
-      accent: '#8CA9B6', accentForeground: '#141A1E',
-      ...SEMANTIC_DARK,
-      border: '#38434B', input: '#38434B', ring: '#8CA9B6', overlay: 'rgba(0, 0, 0, 0.70)',
-    },
-  },
+const SOURCES: Source[] = [
+  { id: 'teal', label: 'Forest', hue: '#2f6b47', detail: { light: '#dc9d2c', dark: '#e6ac3f' }, hero: { light: ['#154638', '#0f3a2d'], dark: ['#1d5544', '#143f32'] } },
+  { id: 'ocean', label: 'Ocean', hue: '#1f5a86', detail: { light: '#e07a55', dark: '#f0946f' }, hero: { light: ['#163a57', '#0f2b42'], dark: ['#21506f', '#173c55'] } },
+  { id: 'plum', label: 'Plum', hue: '#6e2f63', detail: { light: '#d8688a', dark: '#f08fab' }, hero: { light: ['#4f2047', '#3c1736'], dark: ['#62295a', '#4a1f44'] } },
+  { id: 'graphite', label: 'Graphite', hue: '#3d4540', detail: { light: '#b9774a', dark: '#d9976a' }, hero: { light: ['#2a2f2c', '#1c201e'], dark: ['#353b37', '#262b28'] } },
 ]
 
-export const DEFAULT_PALETTE_ID = 'monochrome'
-
-export function getPalette(id: string): Palette {
-  return PALETTES.find(p => p.id === id) ?? PALETTES[0]
+/** Blend two #rrggbb colours; t = share of `b`. */
+export function mix(a: string, b: string, t: number): string {
+  const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16))
+  const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16))
+  return `#${pa.map((v, i) => Math.round(v + (pb[i]! - v) * t).toString(16).padStart(2, '0')).join('')}`
 }
+
+const WHITE = '#ffffff'
+const BLACK = '#000000'
+const GOLD = '#e6ac3f'
+const ON_GOLD = '#2c2108'
+
+const cream = {
+  background: '#f1ebe0', card: '#fbf7ef', muted: '#ebe3d4', subtle: '#e8dfcf', border: '#e4d9c6', input: '#d8cbb4',
+  success: '#2f6b47', warning: '#d98b3a', warningText: '#7d560e', destructive: '#a94028', overlay: 'rgba(20, 24, 22, 0.42)', goldSoft: '#f5e2b4',
+}
+const charcoal = {
+  background: '#0e1013', foreground: '#eceff1', card: '#171a1f', muted: '#1e2228', mutedForeground: '#9aa3ad', subtle: '#23282f',
+  border: '#2a3037', input: '#39414b', tabBar: '#13161a', success: '#7fd1a0', warning: '#e9a24a', warningText: '#f0c36b',
+  destructive: '#f08a73', overlay: 'rgba(0, 0, 0, 0.62)', goldSoft: '#3a321c',
+}
+
+function colorsFor(p: Source, scheme: Scheme): PaletteColors {
+  const [primaryDeep, heroEnd] = p.hero[scheme]
+  const shared = {
+    primary: GOLD, primaryForeground: ON_GOLD, accent: GOLD, accentForeground: ON_GOLD, iconAccent: p.detail[scheme],
+    primaryDeep, heroEnd, heroForeground: WHITE, heroMuted: 'rgba(255,255,255,0.7)', warningForeground: ON_GOLD,
+  }
+  if (scheme === 'light') {
+    const foreground = mix(p.hero.light[1], BLACK, 0.1)
+    const sage = mix(cream.card, p.hue, 0.12)
+    return {
+      ...cream, ...shared, foreground, cardForeground: foreground, popover: cream.card, popoverForeground: foreground,
+      /* Darker than the phone's 0.48, which is only 3:1 on cream; this clears 4.5:1. */
+      mutedForeground: mix(foreground, cream.background, 0.3), primaryHover: mix(GOLD, BLACK, 0.09),
+      destructiveForeground: WHITE, successForeground: WHITE, info: '#2c5f8f', infoForeground: WHITE,
+      tabBar: cream.card, sheet: cream.card, primaryText: p.hue, accentText: '#7d560e', ring: primaryDeep,
+      sage, sageText: p.hue, chartTrack: mix(sage, p.hue, 0.18), skeleton: mix(cream.muted, p.hue, 0.04),
+    }
+  }
+  const hue = mix(p.hue, WHITE, 0.45)
+  const tint = (c: string, amount: number) => mix(c, p.hue, amount)
+  const card = tint(charcoal.card, 0.06)
+  return {
+    ...charcoal, ...shared, background: tint(charcoal.background, 0.04), card, cardForeground: charcoal.foreground,
+    popover: card, popoverForeground: charcoal.foreground, muted: tint(charcoal.muted, 0.07), subtle: tint(charcoal.subtle, 0.07),
+    border: tint(charcoal.border, 0.08), tabBar: tint(charcoal.tabBar, 0.05), sheet: card, primaryText: hue, accentText: '#e9b858', ring: hue,
+    primaryHover: mix(GOLD, WHITE, 0.12), destructiveForeground: '#2b0f08', successForeground: '#0e1013', info: '#8fc3e8', infoForeground: '#0d2238',
+    sage: mix(charcoal.card, p.hue, 0.25), sageText: mix('#f2f5f4', hue, 0.45), chartTrack: mix(charcoal.card, p.hue, 0.35), skeleton: tint(charcoal.muted, 0.1),
+  }
+}
+
+export const PALETTES: Palette[] = SOURCES.map((p) => ({
+  id: p.id, label: p.label, swatch: ['#f1ebe0', p.hero.light[0], p.detail.light],
+  light: colorsFor(p, 'light'), dark: colorsFor(p, 'dark'),
+}))
+
+/** Chart series in rank order, as on the phone (`chartFor`). */
+export function chartFor(paletteId: string, scheme: Scheme): readonly string[] {
+  const { hue } = SOURCES.find((s) => s.id === paletteId) ?? SOURCES[0]!
+  if (scheme === 'light') return [hue, GOLD, mix(hue, WHITE, 0.45), cream.warning, mix(hue, BLACK, 0.3), cream.destructive, mix(GOLD, WHITE, 0.45), mix(hue, GOLD, 0.5)]
+  const light = mix(hue, WHITE, 0.45)
+  return [light, GOLD, mix(hue, WHITE, 0.72), charcoal.warning, mix(hue, WHITE, 0.2), charcoal.destructive, mix(GOLD, BLACK, 0.3), mix(light, GOLD, 0.5)]
+}
+
+export const DEFAULT_PALETTE_ID: PaletteId = 'teal'
+
+/** Old stored ids (indigo, rose, …) fall back to Forest, as on the phone. */
+export function getPalette(id: string): Palette {
+  return PALETTES.find((p) => p.id === id) ?? PALETTES[0]!
+}
+
+export type TextSize = 'small' | 'default' | 'large' | 'xlarge'
+export const TEXT_SIZES: { value: TextSize; label: string; scale: number }[] = [
+  { value: 'small', label: 'Small', scale: 0.92 },
+  { value: 'default', label: 'Default', scale: 1 },
+  { value: 'large', label: 'Large', scale: 1.12 },
+  { value: 'xlarge', label: 'Extra large', scale: 1.25 },
+]

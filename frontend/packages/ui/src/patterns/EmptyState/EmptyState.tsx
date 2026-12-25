@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import styled from 'styled-components';
+import { Scene } from '../scenes';
+import type { SceneKind } from '../scenes';
 
 export interface EmptyStateProps {
   /** Optional decorative icon — typically a Lucide icon. */
@@ -12,6 +14,8 @@ export interface EmptyStateProps {
   action?: ReactNode;
   /** Secondary action — rendered to the right of `action`. */
   secondaryAction?: ReactNode;
+  /** Soft landscape drawn above the icon (per-area scene). Theme tokens only. */
+  scene?: SceneKind;
   /** Stretch to fill parent height. */
   fullHeight?: boolean;
   className?: string;
@@ -38,9 +42,9 @@ const IconWrap = styled.div`
   justify-content: center;
   width: 56px;
   height: 56px;
-  border-radius: ${({ theme }) => theme.radii.xl};
-  background: ${({ theme }) => theme.color.muted};
-  color: ${({ theme }) => theme.color.mutedForeground};
+  border-radius: ${({ theme }) => theme.radii.lg};
+  background: ${({ theme }) => theme.color.sage};
+  color: ${({ theme }) => theme.color.sageText};
   & svg { width: 24px; height: 24px; }
 `;
 
@@ -72,11 +76,13 @@ export function EmptyState({
   description,
   action,
   secondaryAction,
+  scene,
   fullHeight = false,
   className,
 }: EmptyStateProps) {
   return (
     <Root $fullHeight={fullHeight} className={className}>
+      {scene && <Scene kind={scene} height={140} />}
       {icon && <IconWrap aria-hidden="true">{icon}</IconWrap>}
       <Title>{title}</Title>
       {description && <Description>{description}</Description>}

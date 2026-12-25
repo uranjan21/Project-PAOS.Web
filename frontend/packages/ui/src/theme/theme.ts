@@ -1,15 +1,8 @@
 /**
- * Semantic theme — the single build step from tokens to what components read.
- *
- * This used to be a pair of hardcoded Ledgr-branded objects (`lightTheme` /
- * `darkTheme`) that `ctTheme.ts` imported purely to spread and then
- * overwrite. Every colour in them was dead. It is now a builder: pass a
- * palette and a mode, get the complete theme. `ctTheme.ts` is the only
- * caller, and its whole job is choosing which palette to pass.
- *
- * Derived layers (elevation, gradient, glass, chart) are computed from the
- * palette rather than hand-authored, so a new palette gets a coherent
- * Expressive treatment for free.
+ * Semantic theme — tokens -> what components read. PAOS phone parity (2026-12-20):
+ * flat cream/green surfaces, hairlines, no glass, no card shadows. The legacy groups
+ * (`glass`, `surface`, `chrome`, `gradient`, `appBackground`) are kept so existing pages
+ * compile, but every value is now a flat phone colour.
  */
 import {
   typography, spacing, radii, border, motion, zIndex, breakpoint, media, blur,
@@ -44,6 +37,32 @@ export interface SemanticColor {
   info:                  string;
   infoForeground:        string;
 
+  /* Phone additions (2026-12-20) — see docs/UI-KIT.md */
+  /** Hairlines inside cards, empty bar tracks, tab underline rail. */
+  subtle:                string;
+  /** Primary hue as TEXT/icons on background/card (deep green light, gold dark). */
+  primaryText:           string;
+  /** Gold-ish text (warnings, accents) readable on cream. */
+  accentText:            string;
+  warningText:           string;
+  /** Pale sage panel: segmented tracks, chart bars, positive pills, secondary buttons. */
+  sage:                  string;
+  /** Text/icons on `sage`. */
+  sageText:              string;
+  /** The small detail on icons, the logo's upper wings and the navigation marker. */
+  iconAccent:            string;
+  /** Pale gold panel: warning pills. */
+  goldSoft:              string;
+  /** Hero card: solid deep colour (gradient start) + gradient end. */
+  primaryDeep:           string;
+  heroEnd:               string;
+  heroForeground:        string;
+  heroMuted:             string;
+  /** Opaque surface for sheets and modals. */
+  sheet:                 string;
+  /** Floating tab bar / mobile chrome. */
+  tabBar:                string;
+
   /* Lines + focus */
   border:                string;
   input:                 string;
@@ -59,8 +78,7 @@ export function rgbChannels(hex: string): string {
   return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
 }
 
-/** `#2D2622` + 0.72 -> `rgba(45, 38, 34, 0.72)`. */
-const alpha = (hex: string, a: number) => `rgba(${rgbChannels(hex)}, ${a})`;
+const flat = (c: string) => `linear-gradient(${c}, ${c})`;
 
 /**
  * Blend two hex colours. `mix('#2D2622', '#F3EFEA', 0.08)` = 8% of the second.
@@ -135,6 +153,8 @@ export interface Theme {
     surface: string;
     /** Fade-to-transparent rule for section dividers. */
     hairline: string;
+    /** Hero card fill (phone: deep green gradient). */
+    hero: string;
   };
 
   /** Translucent layers: Dialog, Sheet, Popover, CommandPalette, TopBar. */
@@ -230,25 +250,7 @@ export interface BuildThemeInput {
 export function buildTheme({ name, mode, color }: BuildThemeInput): Theme {
   const dark = mode === 'dark';
   const elevation = dark ? elevationDark : elevationLight;
-  const a = rgbChannels(color.accent);
-  const focusRing = `0 0 0 3px rgba(${a}, ${dark ? 0.30 : 0.22})`;
-
-  /*
-   * Hairlines and inner highlights key off pure white on dark and off the
-   * palette's own foreground on light — matching the redesign, where every
-   * `rgba(255,255,255,x)` in dark mode has an `rgba(<fg>,x)` twin in light.
-   */
-  const hairline = dark ? '255, 255, 255' : rgbChannels(color.foreground);
-  const hl = (o: number) => `rgba(${hairline}, ${o})`;
-
-  /** Inner top highlight — dark mode only. See feedback-no-white-shadows. */
-  const innerHi = dark ? 'inset 0 1px 0 rgba(255,255,255,0.08)' : 'none';
-
-  /** Card gradient's lifted top stop: the card colour pulled toward the text. */
-  const cardLift = mix(color.card, color.foreground, 0.08);
-  /** Sidebar gradient's darkened bottom stop. */
-  const chromeSink = dark ? mix(color.background, '#000000', 0.20)
-                          : mix(color.background, '#ffffff', 0.30);
+  const focusRing = `0 0 0 2px ${color.ring}`;
 
   return {
     name,
@@ -284,90 +286,66 @@ export function buildTheme({ name, mode, color }: BuildThemeInput): Theme {
     },
 
     gradient: {
-      // Redesign direction (2026-08-01): accent -> DARKER accent, not
-      // lighter-to-accent. Reads as a solid weighted fill on a logo mark or
-      // avatar rather than a sheen.
-      accent: `linear-gradient(135deg, ${color.accent} 0%, ${mix(color.accent, '#000000', 0.12)} 100%)`,
-      meshA: `radial-gradient(120% 120% at 0% 0%, rgba(${a}, ${dark ? 0.16 : 0.10}) 0%, transparent 60%)`,
-      meshB: `radial-gradient(100% 100% at 100% 0%, rgba(${a}, ${dark ? 0.10 : 0.06}) 0%, transparent 55%)`,
-      surface: dark
-        ? 'linear-gradient(180deg, rgba(255,255,255,0.045) 0%, transparent 42%)'
-        : 'linear-gradient(180deg, rgba(255,255,255,0.85) 0%, transparent 40%)',
-      hairline: `linear-gradient(90deg, transparent, rgba(${a}, ${dark ? 0.32 : 0.24}), transparent)`,
+      /** The primary button's soft depth (phone `gradient.button`). */
+      accent: `linear-gradient(180deg, ${mix(color.primary, '#ffffff', 0.14)} 0%, ${color.primary} 100%)`,
+      meshA: 'none',
+      meshB: 'none',
+      surface: 'none',
+      hairline: flat(color.border),
+      /** Hero card fill (phone): lit top corner of the deep theme colour. */
+      hero: `linear-gradient(160deg, ${mix(color.primaryDeep, '#ffffff', 0.09)} 0%, ${color.primaryDeep} 45%, ${color.heroEnd} 100%)`,
     },
 
     glass: {
-      thin: `blur(${blur.thin})`,
-      regular: `blur(${blur.regular})`,
-      thick: `blur(${blur.thick})`,
-      background: dark ? 'rgba(14, 16, 14, 0.72)' : 'rgba(255, 255, 255, 0.72)',
-      border: hl(0.10),
-
-      filter: 'saturate(180%) blur(22px)',
-      borderStrong: hl(0.18),
-      hi: innerHi,
-      ctl: dark ? 'rgba(255, 255, 255, 0.06)' : alpha(color.card, 0.66),
-      ctlHover: dark ? 'rgba(255, 255, 255, 0.13)' : alpha(color.card, 0.95),
-      shell: dark
-        ? `linear-gradient(180deg, ${alpha(color.muted, 0.74)}, ${alpha(color.background, 0.60)})`
-        : `linear-gradient(180deg, ${alpha(color.card, 0.82)}, ${alpha(color.card, 0.62)})`,
-      panel: dark
-        ? `linear-gradient(180deg, ${alpha(color.muted, 0.94)}, ${alpha(color.card, 0.90)})`
-        : `linear-gradient(180deg, ${alpha(color.card, 0.96)}, ${alpha(color.background, 0.92)})`,
-      shadow: dark
-        ? '0 16px 44px rgba(0, 0, 0, 0.46)'
-        : `0 16px 44px ${alpha(color.foreground, 0.16)}`,
+      thin: 'none', regular: 'none', thick: 'none',
+      background: color.sheet,
+      border: color.border,
+      filter: 'none',
+      borderStrong: color.input,
+      hi: 'none',
+      ctl: color.card,
+      ctlHover: color.muted,
+      shell: color.background,
+      panel: color.sheet,
+      shadow: dark ? '0 16px 40px rgba(0,0,0,0.5)' : '0 16px 40px rgba(16,24,20,0.16)',
     },
 
     surface: {
-      card: dark
-        ? `linear-gradient(150deg, ${alpha(cardLift, 0.72)}, ${alpha(color.card, 0.56)})`
-        : `linear-gradient(150deg, ${alpha(color.card, 0.86)}, ${alpha(color.card, 0.66)})`,
-      border: hl(0.10),
-      filter: 'saturate(150%) blur(14px)',
-      shadow: dark
-        ? `0 1px 2px rgba(0,0,0,0.32), 0 14px 34px -26px rgba(0,0,0,0.9), ${innerHi}`
-        : `0 1px 2px ${alpha(color.foreground, 0.05)}, 0 14px 34px -26px ${alpha(color.foreground, 0.55)}`,
+      card: color.card,
+      border: color.border,
+      filter: 'none',
+      shadow: 'none',
     },
 
     chrome: {
-      bg: `linear-gradient(160deg, ${alpha(dark ? color.muted : color.card, dark ? 0.72 : 0.80)}, ${alpha(chromeSink, dark ? 0.58 : 0.58)})`,
-      border: hl(0.09),
-      borderStrong: hl(0.16),
+      bg: color.background,
+      border: color.border,
+      borderStrong: color.input,
       fg: color.foreground,
-      fgMuted: alpha(color.foreground, 0.55),
-      hoverBg: hl(dark ? 0.07 : 0.05),
-      ctl: dark ? 'rgba(255, 255, 255, 0.06)' : alpha(color.card, 0.62),
-      ctlHover: dark ? 'rgba(255, 255, 255, 0.13)' : alpha(color.card, 0.95),
-      hi: innerHi,
-      edge: dark
-        ? '1px 0 34px -14px rgba(0,0,0,0.75)'
-        : `1px 0 34px -16px ${alpha(color.foreground, 0.45)}`,
-      filter: 'saturate(180%) blur(24px)',
+      fgMuted: color.mutedForeground,
+      hoverBg: color.muted,
+      ctl: color.card,
+      ctlHover: color.muted,
+      hi: 'none',
+      edge: 'none',
+      filter: 'none',
     },
 
     accent: {
-      gradient: `linear-gradient(135deg, ${color.accent}, ${mix(color.accent, '#000000', 0.12)})`,
-      glow: `0 2px 8px rgba(${a}, ${dark ? 0.35 : 0.28})`,
-      soft: `rgba(${a}, ${dark ? 0.16 : 0.11})`,
-      ring: `rgba(${a}, ${dark ? 0.33 : 0.19})`,
+      gradient: flat(color.accent),
+      glow: 'none',
+      soft: color.goldSoft,
+      ring: color.accent,
     },
 
-    // Three ambient radial tints — accent, info, success — over the base. Low
-    // alpha by design: this reads as a tint on the page, not as visible blobs.
-    appBackground: [
-      `radial-gradient(1000px 560px at 8% -12%, rgba(${a}, ${dark ? 0.20 : 0.16}), transparent 62%)`,
-      `radial-gradient(760px 520px at 98% -4%, ${alpha(color.info, dark ? 0.14 : 0.12)}, transparent 58%)`,
-      `radial-gradient(900px 640px at 62% 112%, ${alpha(color.success, dark ? 0.12 : 0.10)}, transparent 62%)`,
-      color.background,
-    ].join(', '),
+    appBackground: color.background,
 
     // One categorical ramp for every chart. Previously each chart file
     // declared its own COLORS array — three different ones existed, and the
     // DS's own useChartColors() hook had no consumers at all.
     chart: dark
-      ? [color.accent, '#38BDF8', '#4ADE80', '#C084FC', '#FB923C', '#F472B6']
-      : [color.accent, '#0EA5E9', '#16A34A', '#A855F7', '#EA580C', '#DB2777'],
+      ? ['#8fd19e', '#e9b858', '#ef8a6a', '#b9d6b0', '#d6a3cc', '#8fc3e8']
+      : ['#2f6b47', '#e6ac3f', '#e2805f', '#86b98f', '#6e2f63', '#2c5f8f'],
 
     focusRing,
   };

@@ -7,16 +7,10 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  IconSwap,
 } from '@ledgr/ui'
-import {
-  User,
-  Settings,
-  Shield,
-  Sun,
-  Moon,
-  LifeBuoy,
-  LogOut
-} from 'lucide-react'
+import { Settings, Sun, Moon, LifeBuoy } from '@ct/shared/icons'
+import { User, LogOut } from 'lucide-react'
 import styled from 'styled-components'
 
 const StyledContent = styled(DropdownMenuContent)`
@@ -229,7 +223,7 @@ export function AccountMenuBody({ side = 'bottom', align = 'end' }: { side?: 'to
       
       <DropdownMenuSeparator />
       
-      <StyledMenuItem onSelect={() => navigate('/app/settings?section=profile')}>
+      <StyledMenuItem onSelect={() => navigate('/app/settings')}>
         <MenuItemContent>
           <User />
           <span className="label">Profile</span>
@@ -243,20 +237,11 @@ export function AccountMenuBody({ side = 'bottom', align = 'end' }: { side?: 'to
         </MenuItemContent>
       </StyledMenuItem>
       
-      {user?.is_admin && (
-        <StyledMenuItem onSelect={() => navigate('/app/settings?section=admin')}>
-          <MenuItemContent>
-            <Shield />
-            <span className="label">Admin</span>
-          </MenuItemContent>
-        </StyledMenuItem>
-      )}
-      
       <DropdownMenuSeparator />
       
       <ThemeRow>
         <div className="label-group">
-          {theme === 'dark' ? <Moon /> : <Sun />}
+          <IconSwap id={theme}>{theme === 'dark' ? <Moon /> : <Sun />}</IconSwap>
           <span>Theme</span>
         </div>
         <SegmentedControl onClick={e => {

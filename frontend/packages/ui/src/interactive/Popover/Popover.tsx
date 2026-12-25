@@ -86,6 +86,20 @@ const popIn = keyframes`
   to   { opacity: 1; transform: scale(1); }
 `;
 
+const stageIn = keyframes`from { opacity: 0; } to { opacity: var(--stage); }`;
+
+/** Stages the focus: the page steps back while the control you pressed stays lit. Phones dim fully, desktops lightly. */
+const Stage = styled.div`
+  --stage: 0.3;
+  position: fixed;
+  z-index: ${({ theme }) => theme.zIndex?.popover ?? 1000};
+  pointer-events: none;
+  opacity: var(--stage);
+  box-shadow: 0 0 0 200vmax ${({ theme }) => theme.color.overlay};
+  animation: ${stageIn} ${({ theme }) => theme.motion.duration.fast} linear;
+  @media ${({ theme }) => theme.media.belowMd} { --stage: 0.8; }
+`;
+
 const Surface = styled.div<{ $top: number; $left: number; $minWidth: number; $origin: string; $ready: boolean }>`
   position: fixed;
   top: ${({ $top }) => `${$top}px`};
@@ -101,12 +115,10 @@ const Surface = styled.div<{ $top: number; $left: number; $minWidth: number; $or
    * through the blur and fought the muted palettes. Both replaced with the
    * glass tokens, which derive from the palette. (2026-08-06)
    */
-  background: ${({ theme }) => theme.glass.background};
-  backdrop-filter: ${({ theme }) => theme.glass.thick};
-  -webkit-backdrop-filter: ${({ theme }) => theme.glass.thick};
+  background: ${({ theme }) => theme.color.sheet};
   color: ${({ theme }) => theme.color.popoverForeground};
-  border: 1px solid ${({ theme }) => theme.mode === 'dark' ? theme.glass.borderStrong : theme.color.border};
-  border-radius: ${({ theme }) => theme.radii.md};
+  border: 1px solid ${({ theme }) => theme.color.border};
+  border-radius: ${({ theme }) => theme.radii.lg};
   box-shadow: ${({ theme }) => theme.elevation[3]};
   padding: ${({ theme }) => theme.spacing[3]};
   outline: none;
@@ -178,6 +190,7 @@ export function PopoverContent({
   const [pos, setPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
   const [ready, setReady] = useState(false);
   const [minWidth, setMinWidth] = useState(0);
+  const [lit, setLit] = useState<React.CSSProperties | null>(null);
 
   // Compute correct transform-origin so scale animation starts from the trigger corner.
   const origin = (() => {
@@ -199,6 +212,7 @@ export function PopoverContent({
       const rect = triggerRef.current.getBoundingClientRect();
       if (matchTriggerWidth) setMinWidth(rect.width);
       setPos(computePos(rect, side, align, gap, contentRef.current));
+      setLit({ top: rect.top, left: rect.left, width: rect.width, height: rect.height, borderRadius: getComputedStyle(triggerRef.current).borderRadius });
       setReady(true);
     };
 
@@ -230,6 +244,7 @@ export function PopoverContent({
   if (!open) return null;
   return (
     <Portal>
+      {ready && lit && <Stage aria-hidden="true" style={lit} />}
       <Surface ref={contentRef} id={contentId} role="dialog" $top={pos.top} $left={pos.left} $minWidth={minWidth} $origin={origin} $ready={ready} className={className} style={style}>
         {children}
       </Surface>

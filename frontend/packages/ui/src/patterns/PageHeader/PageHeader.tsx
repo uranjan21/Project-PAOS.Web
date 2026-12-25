@@ -41,26 +41,18 @@ export interface PageHeaderProps {
  * take their own row there instead; the meta line is the header's content, not
  * decoration to drop first.
  */
+/* Phone page header (2026-12-20): ONE compact line on the page colour with a hairline under it —
+   icon (bare line glyph), title + one-line subtitle stacked, actions at the right. No card. */
 const Root = styled.header`
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  column-gap: ${({ theme }) => theme.spacing[3.5]};
-  row-gap: ${({ theme }) => theme.spacing[3]};
+  column-gap: ${({ theme }) => theme.spacing[3]};
+  padding: ${({ theme }) => `${theme.spacing[1]} 0 ${theme.spacing[3]}`};
+  border-bottom: ${({ theme }) => theme.border.hairline} solid ${({ theme }) => theme.color.border};
 
-  background: ${({ theme }) => theme.color.card};
-  border: ${({ theme }) => theme.border.hairline} solid ${({ theme }) => theme.color.border};
-  border-radius: ${({ theme }) => theme.radii.md};
-  box-shadow: ${({ theme }) => theme.elevation[1]};
-  padding: ${({ theme }) => `${theme.spacing[4]}`};
-
-  @media ${({ theme }) => theme.media.sm} {
-    padding: ${({ theme }) => `${theme.spacing[5]} ${theme.spacing[6]}`};
-  }
-
-  /* Below sm the actions take their own row — see Actions. */
   @media ${({ theme }) => theme.media.belowSm} {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
   }
 `;
 
@@ -68,29 +60,15 @@ const IconWrap = styled.div<{ $tone?: string }>`
   grid-column: 1;
   grid-row: 1;
   flex-shrink: 0;
-  width: 40px;
-  height: 40px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: ${({ theme }) => theme.radii.sm};
-  background: ${({ theme, $tone }) =>
-    `color-mix(in oklab, ${$tone ?? theme.color.accent} 14%, ${theme.color.card})`};
-  color: ${({ theme, $tone }) => $tone ?? theme.color.accent};
+  color: ${({ theme, $tone }) => $tone ?? theme.color.sageText};
 
   & svg {
     width: 20px;
     height: 20px;
-  }
-
-  @media ${({ theme }) => theme.media.belowSm} {
-    width: 36px;
-    height: 36px;
-
-    & svg {
-      width: 18px;
-      height: 18px;
-    }
+    stroke-width: 1.75;
   }
 `;
 
@@ -110,14 +88,11 @@ const Eyebrow = styled.span`
 
 const Title = styled.h1`
   font-family: ${({ theme }) => theme.typography.fontFamily.sans};
-  ${textRole('title-m')}
+  ${textRole('title-s')}
+  font-size: ${({ theme }) => theme.typography.fontSize.xl};
   color: ${({ theme }) => theme.color.foreground};
   margin: 0;
   ${truncate}
-
-  @media ${({ theme }) => theme.media.sm} {
-    ${textRole('title-l')}
-  }
 `;
 
 /* The meta line: "24 Projects · 8 Active · Last updated 2h ago". One line,
@@ -149,13 +124,6 @@ const Actions = styled.div`
   gap: ${({ theme }) => theme.spacing[2]};
   flex-shrink: 0;
   justify-self: end;
-
-  @media ${({ theme }) => theme.media.belowSm} {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    justify-self: start;
-    flex-wrap: wrap;
-  }
 `;
 
 export function PageHeader({

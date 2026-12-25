@@ -1,25 +1,24 @@
+import { useToday } from "@ct/shared/hooks/useToday";
 import { useEffect, useMemo, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
 import styled from "styled-components";
-import { BOTTOM_NAV_HEIGHT } from "@ct/shared/theme/layout";
 import { trackOnce } from "@ct/shared/lib/analytics";
 
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
-import { BottomNav } from "./BottomNav";
+import { BottomNav, FLOATING_NAV_SPACE } from "./BottomNav";
 
 import { CommandPalette } from "@/components/CommandPalette";
-import { GlobalAddTaskDialog } from "@/components/GlobalAddTaskDialog";
-import { GlobalAssistant } from "@/components/assistant/GlobalAssistant";
 import { WelcomeWizard } from "@/components/onboarding/WelcomeWizard";
 
 import { useKeyboardShortcuts } from "@ct/shared/hooks/useKeyboardShortcuts";
 import { GOTO_SHORTCUTS, PAGE_NAMES, resolvePath } from "@/config/navigation";
 import { PageIdentityProvider } from "@ct/shared/components/layout/PageLayout";
-import { useNotifications } from "@ct/shared/hooks/useNotifications";
 import { useUIStore } from "@ct/shared/stores/uiStore";
 import { useAuthStore } from "@ct/shared/stores/authStore";
+import { AddProvider } from "@ct/finance/paos/add";
+import { useAccountData } from "./useAccountData";
 import { EmailVerificationBanner } from "@/components/EmailVerificationBanner";
 
 const MobileBackdrop = styled.div<{ $show: boolean }>`
@@ -27,8 +26,7 @@ const MobileBackdrop = styled.div<{ $show: boolean }>`
   inset: 0;
   z-index: 199;
 
-  background: rgba(45, 49, 58, 0.5);
-  backdrop-filter: blur(4px);
+  background: ${({ theme }) => theme.color.overlay};
 
   opacity: ${({ $show }) => ($show ? 1 : 0)};
   visibility: ${({ $show }) => ($show ? "visible" : "hidden")};
@@ -79,7 +77,7 @@ const ContentArea = styled.main`
   overscroll-behavior: contain;
 
   @media ${({ theme }) => theme.media.belowMd} {
-    padding-bottom: ${BOTTOM_NAV_HEIGHT};
+    padding-bottom: ${FLOATING_NAV_SPACE};
   }
 `;
 
@@ -107,12 +105,13 @@ const SkipLink = styled.a`
 
 export function AppShell() {
   useKeyboardShortcuts(GOTO_SHORTCUTS);
-  useNotifications();
+  useAccountData();
 
   const location = useLocation();
   const user = useAuthStore(s => s.user);
 
   const { pushRecentPage, sidebarOpen, setSidebarOpen } = useUIStore();
+  const today = useToday();
 
   const [showWizard, setShowWizard] = useState(
     () => localStorage.getItem("ct_onboarded") !== "true",
@@ -120,11 +119,13 @@ export function AppShell() {
 
   useEffect(() => {
     pushRecentPage(location.pathname);
+  }, [location.pathname, pushRecentPage]);
 
-    if (sidebarOpen) {
-      setSidebarOpen(false);
-    }
-  }, [location.pathname, pushRecentPage, sidebarOpen, setSidebarOpen]);
+  // Close the mobile drawer on navigation only. Depending on `sidebarOpen` here
+  // closed it the instant it opened.
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [location.pathname, setSidebarOpen]);
 
   const pageIdentity = useMemo(() => {
     const current = resolvePath(location.pathname);
@@ -147,6 +148,7 @@ export function AppShell() {
   };
 
   return (
+    <AddProvider>
     <Root>
       <SkipLink href="#main-content">Skip to content</SkipLink>
 
@@ -170,22 +172,19 @@ export function AppShell() {
 
         <ContentArea id="main-content" tabIndex={-1}>
           <AnimatePresence mode="wait">
-            {/* The nav tree lives here, the pages live in domain packages that
-                cannot import it, so the shell publishes who the current page is
-                and `PageContent` renders the header. */}
+            {/* Remounts after midnight, so "today" and "this month" roll over. */}
             <PageIdentityProvider value={pageIdentity}>
-              <Outlet key={location.pathname} />
+              <Outlet key={`${location.pathname}|${today}`} />
             </PageIdentityProvider>
           </AnimatePresence>
         </ContentArea>
       </MainColumn>
 
       <CommandPalette />
-      <GlobalAddTaskDialog />
-      <GlobalAssistant />
       <BottomNav />
 
       {showWizard && <WelcomeWizard onComplete={handleCompleteWizard} />}
     </Root>
+    </AddProvider>
   );
 }

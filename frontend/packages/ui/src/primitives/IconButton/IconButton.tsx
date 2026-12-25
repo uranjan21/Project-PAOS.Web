@@ -1,4 +1,5 @@
 import { forwardRef } from 'react';
+import type { ElementType } from 'react';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import styled, { css } from 'styled-components';
 import { focusRing } from '../../theme/mixins';
@@ -34,6 +35,10 @@ export interface IconButtonProps
   size?: IconButtonSize;
   variant?: IconButtonVariant;
   tone?: IconButtonTone;
+  /** Render as another element/component, e.g. a router `Link` (pass `to`/`href`). */
+  as?: ElementType;
+  to?: string;
+  href?: string;
 }
 
 /* ── Style maps ──────────────────────────────────────────────────────── */
@@ -59,7 +64,7 @@ const toneColor = {
     color: ${({ theme }) => theme.color.mutedForeground};
   `,
   primary: css`
-    color: ${({ theme }) => theme.color.primary};
+    color: ${({ theme }) => theme.color.primaryText};
   `,
   destructive: css`
     color: ${({ theme }) => theme.color.destructive};
@@ -67,8 +72,8 @@ const toneColor = {
 };
 
 /*
- * Variants mirror `Button`'s: flat semantic fills, depth from the elevation
- * scale, colour-only state changes, nothing moves on press.
+ * Phone parity: round, bare by default (lights up on hover); `secondary` = the phone's `filled`
+ * (cream circle + hairline). No shadows, nothing moves on press.
  */
 const variantStyles = {
   ghost: css`
@@ -98,7 +103,6 @@ const variantStyles = {
   primary: css`
     background: ${({ theme }) => theme.color.primary};
     border: 1px solid transparent;
-    box-shadow: ${({ theme }) => theme.elevation[1]};
     &&& {
       color: ${({ theme }) => theme.color.primaryForeground};
     }
@@ -109,7 +113,6 @@ const variantStyles = {
   destructive: css`
     background: ${({ theme }) => theme.color.destructive};
     border: 1px solid transparent;
-    box-shadow: ${({ theme }) => theme.elevation[1]};
     &&& {
       color: ${({ theme }) => theme.color.destructiveForeground};
     }
@@ -129,7 +132,7 @@ const StyledIconButton = styled.button<{
   justify-content: center;
   flex-shrink: 0;
   padding: 0;
-  border-radius: ${({ theme }) => theme.radii.sm};
+  border-radius: ${({ theme }) => theme.radii.full};
   cursor: pointer;
   transition: background-color ${({ theme }) => theme.motion.duration.fast} ${({ theme }) => theme.motion.easing.standard},
               border-color ${({ theme }) => theme.motion.duration.fast} ${({ theme }) => theme.motion.easing.standard},
@@ -154,13 +157,14 @@ const StyledIconButton = styled.button<{
 `;
 
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
-  { size = 'sm', variant = 'ghost', tone = 'muted', type = 'button', children, ...rest },
+  { size = 'sm', variant = 'ghost', tone = 'muted', type, as, children, ...rest },
   ref,
 ) {
   return (
     <StyledIconButton
       ref={ref}
-      type={type}
+      as={as}
+      type={as ? type : (type ?? 'button')}
       $variant={variant}
       $size={size}
       $tone={tone}

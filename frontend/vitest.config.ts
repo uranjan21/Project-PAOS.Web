@@ -5,6 +5,8 @@ import path from 'path'
 export default defineConfig({
   plugins: [react()],
   resolve: {
+    // packages/ui has its own node_modules; without this its build loads a second React.
+    dedupe: ['react', 'react-dom', 'styled-components'],
     alias: {
       '@': path.resolve(__dirname, './apps/shell/src'),
       '@ct/shared': path.resolve(__dirname, './packages/shared/src'),

@@ -1,5 +1,5 @@
 import styled from 'styled-components'
-import { Mail, Clock } from 'lucide-react'
+import { Mail } from '@ct/shared/icons'
 
 const Title = styled.h1`
   font-family: ${({ theme }) => theme.typography.fontFamily.sans};
@@ -23,7 +23,7 @@ const Grid = styled.div`
   margin-bottom: ${({ theme }) => `${theme.spacing[12]}`};
   
   @media ${({ theme }) => theme.media.sm} {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 420px);
   }
 `
 
@@ -41,8 +41,8 @@ const IconWrapper = styled.div`
   width: 48px;
   height: 48px;
   border-radius: ${({ theme }) => theme.radii.md};
-  background: ${({ theme }) => theme.color.primary}15;
-  color: ${({ theme }) => theme.color.primary};
+  background: ${({ theme }) => theme.color.sage};
+  color: ${({ theme }) => theme.color.sageText};
   display: flex;
   align-items: center;
   justify-content: center;
@@ -67,7 +67,7 @@ const CardText = styled.p`
 const CardLink = styled.a`
   font-size: ${({ theme }) => theme.typography.fontSize.base};
   font-weight: 600;
-  color: ${({ theme }) => theme.color.primary};
+  color: ${({ theme }) => theme.color.sageText};
   text-decoration: none;
   display: inline-flex;
   align-items: center;
@@ -116,7 +116,7 @@ export function SupportPage() {
     <div>
       <Title>How can we help?</Title>
       <Subtitle>
-        Whether you have a question about features, your own API key, or anything else, we are ready to help.
+        Questions about your areas, sync or your account? We are happy to help.
       </Subtitle>
 
       <Grid>
@@ -126,46 +126,34 @@ export function SupportPage() {
           </IconWrapper>
           <CardTitle>Email Support</CardTitle>
           <CardText>
-            Get in touch with our support team directly. We aim to respond to all inquiries within 24 hours.
+            Write to us about anything: a bug, a question, or removing your account.
           </CardText>
-          <CardLink href="mailto:support@controltower.dev">support@controltower.dev</CardLink>
+          <CardLink href="mailto:vmssuventures@gmail.com">vmssuventures@gmail.com</CardLink>
         </Card>
 
-        <Card>
-          <IconWrapper>
-            <Clock size={24} />
-          </IconWrapper>
-          <CardTitle>Business Hours</CardTitle>
-          <CardText>
-            Our core support team is available Monday through Friday.
-          </CardText>
-          <CardText style={{ fontWeight: 500, color: 'var(--foreground)' }}>
-            9:00 AM - 6:00 PM (EST)
-          </CardText>
-        </Card>
       </Grid>
 
       <Section>
         <Heading>Frequently Asked Questions</Heading>
         
         <FaqItem>
-          <FaqQuestion>How do I reset my passphrase?</FaqQuestion>
+          <FaqQuestion>How do I reset my password?</FaqQuestion>
           <FaqAnswer>
-            Currently, since Control Tower operates as a single-user instance that is locally hosted and end-to-end encrypted, password resets must be done directly through your deployment environment configuration. Check the documentation for recovery keys.
+            On the sign-in page choose “Forgot password?”, enter your email and follow the link we send you. The link works once and expires in an hour.
           </FaqAnswer>
         </FaqItem>
 
         <FaqItem>
           <FaqQuestion>Where is my data stored?</FaqQuestion>
           <FaqAnswer>
-            Your data is stored within your own connected Obsidian vault or local database depending on your configuration. We do not store your private notes or chats on our central servers.
+            What you enter on the website is stored in our database (Supabase, Mumbai). The Android app keeps its data on your phone unless you turn sync on. To have your account and its data removed, email us.
           </FaqAnswer>
         </FaqItem>
 
         <FaqItem>
-          <FaqQuestion>How do I set up a new Agent?</FaqQuestion>
+          <FaqQuestion>How do I turn an area on or off?</FaqQuestion>
           <FaqAnswer>
-            Navigate to the Agents tab in your dashboard, click "New Agent", and follow the setup wizard to connect your desired integrations and define the agent's schedule and prompt.
+            Open Settings › Areas and tick the ones you want: Finance, Health &amp; Body, Career &amp; Learnings and Workspace. Home and search show only those.
           </FaqAnswer>
         </FaqItem>
       </Section>

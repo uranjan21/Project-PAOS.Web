@@ -49,78 +49,68 @@ export function PrivacyPolicyPage() {
   return (
     <div>
       <Title>Privacy Policy</Title>
-      <LastUpdated>Last Updated: {new Date().toLocaleDateString()}</LastUpdated>
-      
-      <Section>
-        <Heading>1. Introduction</Heading>
-        <Text>
-          Welcome to Control Tower. We respect your privacy and are committed to protecting your personal data. 
-          This privacy policy will inform you as to how we look after your personal data when you visit our 
-          website and tell you about your privacy rights and how the law protects you.
-        </Text>
-      </Section>
+      <LastUpdated>Last updated: 22 December 2026</LastUpdated>
 
       <Section>
-        <Heading>2. The Data We Collect About You</Heading>
-        <Text>
-          Personal data, or personal information, means any information about an individual from which that person can be identified. 
-          We may collect, use, store and transfer different kinds of personal data about you which we have grouped together as follows:
-        </Text>
+        <Heading>1. The short version</Heading>
         <List>
-          <li><strong>Identity Data</strong> includes first name, last name, username or similar identifier.</li>
-          <li><strong>Contact Data</strong> includes email address and telephone numbers.</li>
-          <li><strong>Technical Data</strong> includes internet protocol (IP) address, your login data, browser type and version, time zone setting and location, browser plug-in types and versions, operating system and platform.</li>
-          <li><strong>Usage Data</strong> includes information about how you use our website, products and services.</li>
+          <li>What you enter on this website is saved on our server so you can see it when you sign in.</li>
+          <li>The Android app keeps its data on your phone, unless you turn on sync or use shared groups.</li>
+          <li>No ads. We don’t sell or rent personal data.</li>
+          <li>We never ask for your bank login, and we don’t read your bank account or SMS.</li>
         </List>
       </Section>
 
       <Section>
-        <Heading>3. How We Use Your Personal Data</Heading>
-        <Text>
-          We will only use your personal data when the law allows us to. Most commonly, we will use your personal data in the following circumstances:
-        </Text>
+        <Heading>2. What we store</Heading>
         <List>
-          <li>Where we need to perform the contract we are about to enter into or have entered into with you.</li>
-          <li>Where it is necessary for our legitimate interests (or those of a third party) and your interests and fundamental rights do not override those interests.</li>
-          <li>Where we need to comply with a legal obligation.</li>
+          <li>Account: your email address, name and sign-in details. With Google sign-in, Google shares your basic profile with our sign-in service.</li>
+          <li>Your entries: the finance, health, career and workspace records you add on the website or sync from the Android app, and your settings.</li>
+          <li>Shared groups: the group, its members, expenses and settlements, visible to the members of that group.</li>
         </List>
       </Section>
 
       <Section>
-        <Heading>4. Cookies</Heading>
+        <Heading>3. Where it is and who can read it</Heading>
         <Text>
-          You can set your browser to refuse all or some browser cookies, or to alert you when websites set or access cookies. 
-          If you disable or refuse cookies, please note that some parts of this website may become inaccessible or not function properly.
+          Data is stored with Supabase, our hosting provider, in Mumbai (ap-south-1), India, and travels over HTTPS. Database access rules limit each account to its own rows. It is not end-to-end encrypted, so whoever administers the database is technically able to read it.
         </Text>
       </Section>
 
       <Section>
-        <Heading>5. Data Security</Heading>
-        <Text>
-          We have put in place appropriate security measures to prevent your personal data from being accidentally lost, used or accessed in an unauthorised way, altered or disclosed. In addition, we limit access to your personal data to those employees, agents, contractors and other third parties who have a business need to know.
-        </Text>
-      </Section>
-
-      <Section>
-        <Heading>6. Your Legal Rights</Heading>
-        <Text>
-          Under certain circumstances, you have rights under data protection laws in relation to your personal data. These include the right to:
-        </Text>
+        <Heading>4. Who else is involved</Heading>
         <List>
-          <li>Request access to your personal data.</li>
-          <li>Request correction of your personal data.</li>
-          <li>Request erasure of your personal data.</li>
-          <li>Object to processing of your personal data.</li>
-          <li>Request restriction of processing your personal data.</li>
-          <li>Request transfer of your personal data.</li>
-          <li>Right to withdraw consent.</li>
+          <li>Supabase: hosting and sign-in.</li>
+          <li>Google: sign-in, if you choose it, and the fonts this website loads.</li>
+          <li>Authorities, only where the law requires it.</li>
         </List>
       </Section>
 
       <Section>
-        <Heading>7. Contact Us</Heading>
+        <Heading>5. Cookies and browser storage</Heading>
         <Text>
-          If you have any questions about this privacy policy or our privacy practices, please contact us at support@controltower.dev.
+          The website keeps your sign-in session and preferences in your browser’s storage. It loads no advertising or analytics trackers.
+        </Text>
+      </Section>
+
+      <Section>
+        <Heading>6. Keeping and deleting</Heading>
+        <Text>
+          Your data is kept while your account exists. You can edit and delete entries in the app; deleted entries are marked deleted on the server so that your other devices remove them too. To have your account and all its data erased, email us.
+        </Text>
+      </Section>
+
+      <Section>
+        <Heading>7. Your rights</Heading>
+        <Text>
+          You can ask for a copy or summary of your data, ask us to correct or erase it, withdraw consent, nominate someone to act for you, and raise a complaint. If our answer does not satisfy you, you can complain to the Data Protection Board of India.
+        </Text>
+      </Section>
+
+      <Section>
+        <Heading>8. Contact</Heading>
+        <Text>
+          PAOS is published by VMSSU Ventures. Write to vmssuventures@gmail.com with “Privacy” in the subject.
         </Text>
       </Section>
     </div>

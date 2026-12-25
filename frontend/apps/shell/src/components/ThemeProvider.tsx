@@ -1,4 +1,5 @@
-import { useUIStore } from '@ct/shared/stores/uiStore'
+import { useEffect, useState } from 'react'
+import { resolveMode, useUIStore } from '@ct/shared/stores/uiStore'
 import { ThemeProvider as LedgrProvider, GlobalStyles } from '@ledgr/ui'
 import { createGlobalStyle } from 'styled-components'
 import { getTheme } from '@ct/shared/theme/ctTheme'
@@ -42,6 +43,20 @@ const ThemeVars = createGlobalStyle`
     --success: ${({ theme }) => theme.color.success};
     --warning: ${({ theme }) => theme.color.warning};
     --info: ${({ theme }) => theme.color.info};
+
+    /* Phone additions */
+    --subtle: ${({ theme }) => theme.color.subtle};
+    --primary-text: ${({ theme }) => theme.color.primaryText};
+    --accent-text: ${({ theme }) => theme.color.accentText};
+    --sage: ${({ theme }) => theme.color.sage};
+    --sage-text: ${({ theme }) => theme.color.sageText};
+    --gold-soft: ${({ theme }) => theme.color.goldSoft};
+    --hero: ${({ theme }) => theme.gradient.hero};
+    --hero-foreground: ${({ theme }) => theme.color.heroForeground};
+    --hero-muted: ${({ theme }) => theme.color.heroMuted};
+
+    /* The detail colour of PAOS's own icons; surfaces that carry their own ink set it to currentColor. */
+    --icon-accent: ${({ theme }) => theme.color.iconAccent};
 
     /* Lines + focus */
     --border: ${({ theme }) => theme.color.border};
@@ -118,9 +133,19 @@ const ThemeVars = createGlobalStyle`
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const theme = useUIStore(s => s.theme)
   const palette = useUIStore(s => s.palette)
+  const textSize = useUIStore(s => s.textSize)
+  // "Auto" follows the system, including a change while the app is open.
+  const [, setSystem] = useState(0)
+  useEffect(() => {
+    const q = window.matchMedia?.('(prefers-color-scheme: dark)')
+    const onChange = () => setSystem((n) => n + 1)
+    q?.addEventListener('change', onChange)
+    return () => q?.removeEventListener('change', onChange)
+  }, [])
+  const mode = resolveMode(theme)
 
   return (
-    <LedgrProvider theme={getTheme(palette, theme)}>
+    <LedgrProvider theme={getTheme(palette, mode, textSize)}>
       <GlobalStyles />
       <ThemeVars />
       {children}

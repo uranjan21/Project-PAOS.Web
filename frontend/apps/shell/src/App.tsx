@@ -1,50 +1,31 @@
 import { RouterProvider } from 'react-router-dom'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MotionConfig } from 'framer-motion'
-import { Toaster } from 'sonner'
+import { toast, Toaster } from 'sonner'
 import { router } from './router'
 import { ThemeProvider } from './components/ThemeProvider'
-
-/** Status of a rejected axios request, without importing axios here. */
-function statusOf(error: unknown): number | undefined {
-  return (error as { response?: { status?: number } } | null)?.response?.status
-}
+import { failsPage, failsRefresh } from './lib/failsPage'
 
 const queryClient = new QueryClient({
+  queryCache: new QueryCache({
+    // One id: ten failed refreshes show one message.
+    onError: (error, query) => { if (failsRefresh(error, query)) toast.error('Couldn’t refresh. What you see may be out of date.', { id: 'stale' }) },
+  }),
   defaultOptions: {
     queries: {
       retry: 1,
       staleTime: 30_000,
-      /*
-       * The failure floor (F1, 2026-08-16). Call sites destructure with a
-       * default — `const { data: goals = [] }` — so a failed request used to
-       * render the EMPTY state: the user read "your data is gone" rather than
-       * "the request failed". On an app holding finance and health records
-       * that is the worst possible lie to tell.
-       *
-       * So a server/transport failure is thrown to the route's
-       * RouteErrorBoundary instead of being silently swallowed. This is a
-       * FLOOR, not the treatment: a surface that handles its own error opts
-       * out with `meta: { inlineError: true }` and renders `<ErrorState
-       * onRetry={refetch}>` in place, which is strictly better because it
-       * stays recoverable without losing the rest of the page.
-       *
-       * 4xx are never thrown — 401 is already handled by the axios
-       * interceptor (refresh, then redirect), 428 drives the "add your API
-       * key" prompt on AI surfaces, and 403/404 are legitimate
-       * "not yours / not there" answers that a surface may correctly render
-       * as empty.
-       */
-      throwOnError: (error, query) => {
-        if (query.meta?.inlineError === true) return false
-        const status = statusOf(error)
-        return status === undefined || status >= 500
-      },
+      throwOnError: failsPage,
     },
   },
 })
 
-import { PageHeaderProvider } from '@ledgr/ui'
+import styled from 'styled-components'
+import { CircleCheck } from 'lucide-react'
+import { PageHeaderProvider, pulse } from '@ledgr/ui'
+
+/** A saved toast confirms with one pulse. */
+const ToastTick = styled.span`display:inline-flex;border-radius:50%;color:${({ theme }) => theme.color.success};${pulse}`
 
 export function App() {
   return (
@@ -69,6 +50,7 @@ export function App() {
           </MotionConfig>
           <Toaster
             position="bottom-right"
+            icons={{ success: <ToastTick data-pulse><CircleCheck size={18} aria-hidden /></ToastTick> }}
             toastOptions={{
               style: {
                 background: 'var(--color-card, #ffffff)',

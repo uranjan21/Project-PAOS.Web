@@ -46,7 +46,6 @@ const Surface = styled.div`
      primitives/Card/Card.tsx. A KPI must not read flatter than the tiles it
      sits beside on a module-built page. */
   border: ${({ theme }) => theme.border.hairline} solid ${({ theme }) => theme.surface.border};
-  box-shadow: ${({ theme }) => theme.surface.shadow};
   transition:
     box-shadow ${({ theme }) => `${theme.motion.duration.normal} ${theme.motion.easing.standard}`},
     transform ${({ theme }) => `${theme.motion.duration.normal} ${theme.motion.easing.standard}`},

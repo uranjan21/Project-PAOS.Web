@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { formatAmount, formatCurrency, plural } from './utils'
+import { errorText, errorMessage, formatAmount, formatCurrency, plural } from './utils'
 
 /**
  * These two are the money surface of the whole app and had no coverage. The
@@ -70,5 +70,24 @@ describe('plural', () => {
   it('takes an irregular plural when adding -s is wrong', () => {
     expect(plural(2, 'entry', 'entries')).toBe('entries')
     expect(plural(1, 'entry', 'entries')).toBe('entry')
+  })
+})
+
+describe('errorMessage for Supabase sign-in', () => {
+  it('names the real reason', () => {
+    expect(errorMessage({ code: 'invalid_credentials', message: 'Invalid login credentials' }, 'x')).toBe('Wrong email or password.')
+    expect(errorMessage({ code: 'email_not_confirmed' }, 'x')).toContain('Confirm your email first')
+  })
+  it('never blames the password when the server can’t be reached', () => {
+    expect(errorMessage({ name: 'AuthRetryableFetchError', message: 'Failed to fetch' }, 'Invalid email or password')).toContain('couldn’t reach the server')
+    expect(errorMessage(new TypeError('Load failed'), 'x')).toContain('couldn’t reach the server')
+  })
+})
+
+describe('errorText', () => {
+  it('says a lost connection in plain words, whatever the browser calls it', () => {
+    for (const message of ['TypeError: Failed to fetch', 'NetworkError when attempting to fetch resource.', 'TypeError: Load failed']) expect(errorText({ message })).toContain('couldn’t reach the server')
+    expect(errorText(new Error('Pick two different people.'))).toBe('Pick two different people.')
+    expect(errorText(null)).toBe('Something went wrong')
   })
 })

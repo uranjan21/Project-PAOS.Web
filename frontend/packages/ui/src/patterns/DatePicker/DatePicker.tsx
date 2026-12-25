@@ -92,7 +92,7 @@ const ArrowBtn = styled.button`
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: ${({ theme }) => theme.radii.sm};
+  border-radius: ${({ theme }) => theme.radii.full};
   color: ${({ theme }) => theme.color.mutedForeground};
   background: transparent;
   cursor: pointer;
@@ -134,14 +134,14 @@ const Day = styled.button<{ $selected: boolean; $today: boolean; $outside: boole
   color: ${({ theme, $selected, $outside }) =>
     $selected ? theme.color.primaryForeground : $outside ? theme.color.mutedForeground + '70' : theme.color.foreground};
   background: ${({ theme, $selected, $today }) =>
-    $selected ? theme.color.primary : $today ? theme.color.muted : 'transparent'};
-  border-radius: ${({ theme }) => theme.radii.sm};
+    $selected ? theme.color.primary : $today ? theme.color.sage : 'transparent'};
+  border-radius: ${({ theme }) => theme.radii.full};
   cursor: ${({ $disabled }) => ($disabled ? 'not-allowed' : 'pointer')};
   opacity: ${({ $disabled }) => ($disabled ? 0.4 : 1)};
   border: ${({ theme, $today, $selected }) =>
     !$selected && $today ? `1px solid ${theme.color.primary}40` : 'none'};
   &:hover:not(:disabled) {
-    background: ${({ theme, $selected }) => ($selected ? theme.color.primaryHover : theme.color.muted)};
+    background: ${({ theme, $selected }) => ($selected ? theme.color.primaryHover : theme.color.sage)};
   }
   &:focus-visible { outline: 2px solid ${({ theme }) => theme.color.ring}; outline-offset: 1px; }
 `;

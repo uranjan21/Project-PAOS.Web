@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Scene } from '../scenes';
 import styled from 'styled-components';
 import { Button } from '../../primitives/Button';
 
@@ -39,9 +40,9 @@ const IconWrap = styled.div`
   justify-content: center;
   width: 56px;
   height: 56px;
-  border-radius: ${({ theme }) => theme.radii.xl};
-  background: ${({ theme }) => theme.color.muted};
-  color: ${({ theme }) => theme.color.destructive};
+  border-radius: ${({ theme }) => theme.radii.lg};
+  background: ${({ theme }) => theme.color.goldSoft};
+  color: ${({ theme }) => theme.color.warningText};
   & svg { width: 24px; height: 24px; }
 `;
 
@@ -68,23 +69,6 @@ const Code = styled.code`
   opacity: 0.85;
 `;
 
-/** Dependency-free default icon (alert-circle) so ledgr-ui needs no icon lib. */
-const DefaultIcon = (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <circle cx="12" cy="12" r="10" />
-    <line x1="12" y1="8" x2="12" y2="12" />
-    <line x1="12" y1="16" x2="12.01" y2="16" />
-  </svg>
-);
-
 /**
  * Error-display surface — the error counterpart to EmptyState. For inline
  * "failed to load, retry" states. (ErrorBoundary is for caught render errors.)
@@ -101,7 +85,7 @@ export function ErrorState({
 }: ErrorStateProps) {
   return (
     <Root $fullHeight={fullHeight} className={className} role="alert">
-      <IconWrap aria-hidden="true">{icon ?? DefaultIcon}</IconWrap>
+      {icon ? <IconWrap aria-hidden="true">{icon}</IconWrap> : <Scene kind="error" height={150} />}
       <Title>{title}</Title>
       {description && <Description>{description}</Description>}
       {errorCode && <Code>{errorCode}</Code>}

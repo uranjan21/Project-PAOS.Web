@@ -1,44 +1,22 @@
 /**
- * The global sidebar.
- *
- * ── 2026-08-05 rebuild ────────────────────────────────────────────────────
- * `navigation.ts` has described a two-level tree since 2026-08-01, but this
- * file did not render one. `buildSidebarSections` flattened it: every area
- * carrying `subs` was promoted to a top-level accordion of its own, so the
- * group layer ("Areas", "Intelligence"…) never appeared on screen and all 31
- * destinations sat open at once. Finding the current page meant scanning a
- * scrolling wall of same-weight rows.
- *
- * What renders now:
- *
- *   GROUP HEADING          static label, never clickable (it is a heading)
- *     area row      ▸      Finance / Health / Career — expands its sub-pages
- *       sub row            a destination, drawn on a hairline rail
- *     destination row      groups whose members are leaves (Daily, Workspace…)
- *
- * The open/closed rule is the part worth reading: an area is open when
- * `collapsedSections['nav:<key>']` says so, and falls back to "open iff this
- * is the area you are in". Entering an area force-opens it (the effect below),
- * because arriving somewhere and not seeing its navigation is the one failure
- * mode a collapsed tree must not have. After that the chevron is yours.
+ * The global sidebar. Mirrors the phone: Today, the areas that are switched on (Settings › Areas), then
+ * Search and Settings. Only the area you are in shows its pages; the chevron opens or closes any area.
+ * Theme, search and the account menu live in the top bar, so nothing is repeated down here.
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { NavLink, useLocation } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useTheme } from 'styled-components'
 import { useUIStore } from '@ct/shared/stores/uiStore'
+import { useWorkspaceConfig } from '@ct/finance/paos/planner'
 import { navSections, resolvePath, type NavItem, type SubNavItem } from '@/config/navigation'
+import { useEnabledAreas } from '@ct/shared/hooks/useEnabledAreas'
+import { useNavLive, type Badge } from './useNavLive'
+import { Tooltip, focusRing, PaosLogo, useDragAway } from '@ledgr/ui'
+import { ChevronLeft, ChevronRight, Plus, Search } from 'lucide-react'
 import { useAuthStore } from '@ct/shared/stores/authStore'
-import { accountLabel } from '@ct/shared/lib/account'
-import { DropdownMenu, DropdownMenuTrigger, Tooltip, focusRing } from '@ledgr/ui'
-import { ChevronLeft, ChevronRight, ChevronsUpDown, Sun, Moon, Command } from 'lucide-react'
-import { AccountMenuBody } from './AccountMenu'
-import styled, { css, keyframes } from 'styled-components'
+import { useAdd } from '@ct/finance/paos/add'
+import styled, { css } from 'styled-components'
 import { SIDEBAR_NAV_WIDTH, SIDEBAR_NAV_COLLAPSED_WIDTH } from '@ct/shared/theme/layout'
-
-const pulseGlow = keyframes`
-  0%, 100% { opacity: 0.6; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.15); }
-`
 
 const SidebarRoot = styled.aside<{ $collapsed: boolean; $mobileOpen?: boolean }>`
   position: relative;
@@ -52,7 +30,7 @@ const SidebarRoot = styled.aside<{ $collapsed: boolean; $mobileOpen?: boolean }>
    * as of 2026-08-01 — the sidebar used to be hardcoded near-black in both
    * modes, which the redesign drops in favour of a light sidebar in light mode.
    */
-  background: ${({ theme }) => theme.chrome.bg};
+  background: ${({ theme }) => theme.color.card};
   backdrop-filter: ${({ theme }) => theme.chrome.filter};
   -webkit-backdrop-filter: ${({ theme }) => theme.chrome.filter};
   border-right: 1px solid ${({ theme }) => theme.chrome.border};
@@ -72,6 +50,9 @@ const SidebarRoot = styled.aside<{ $collapsed: boolean; $mobileOpen?: boolean }>
     z-index: 200;
     transform: ${({ $mobileOpen }) => $mobileOpen ? 'translateX(0)' : 'translateX(-100%)'};
     transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), width 0ms;
+    /* Sideways drags close the drawer; the solid shadow is a skirt behind the edge it is pulled from. */
+    &, & > * { touch-action: pan-y; }
+    ${({ $mobileOpen, theme }) => $mobileOpen && `box-shadow: -32px 0 0 0 ${theme.color.card};`}
     display: flex;
   }
 `
@@ -118,7 +99,7 @@ const ToggleButton = styled.button<{ $collapsed: boolean }>`
 const BrandPanel = styled.div<{ $collapsed: boolean }>`
   display: flex;
   align-items: center;
-  gap: ${({ theme }) => theme.spacing[3]};
+  gap: ${({ theme, $collapsed }) => $collapsed ? 0 : theme.spacing[3]};
   padding: ${({ theme, $collapsed }) => $collapsed ? `${theme.spacing[4]} ${theme.spacing[2]}` : `${theme.spacing[4]} ${theme.spacing[4]}`};
   border-bottom: 1px solid ${({ theme }) => theme.chrome.border};
   min-height: 68px;
@@ -128,12 +109,13 @@ const BrandPanel = styled.div<{ $collapsed: boolean }>`
 `
 
 /*
- * The logo mark is GONE (2026-08-06, Utsav's call). It had already been stripped
+ * 2026-12-21: the PAOS leaf logo is back beside the wordmark (owner request, matches the phone).
+ * History: the logo mark was GONE (2026-08-06, Utsav's call). It had already been stripped
  * to a flat accent chip on 2026-08-05 for being the loudest thing in the
  * sidebar; the chip was still a solid accent square sitting above every nav row
  * and setting the contrast ceiling for all of them. The wordmark stays — that
  * is the product's name, which the collapsed rail drops along with every other
- * label. Do not reintroduce a mark here.
+ * label; the leaf stays in the collapsed rail.
  */
 const BrandText = styled.div<{ $collapsed: boolean }>`
   display: flex;
@@ -219,10 +201,84 @@ const GroupHeading = styled.div<{ $collapsed: boolean }>`
   `}
 `
 
+/** A live figure at the right of a row (owed, budget used, bills to confirm). */
+const RowBadge = styled.span<{ $tone?: Badge['tone'] }>`
+  flex-shrink: 0;
+  font-size: ${({ theme }) => theme.typography.fontSize.xs};
+  font-weight: 500;
+  white-space: nowrap;
+  color: ${({ theme, $tone }) => ($tone === 'danger' ? theme.color.destructive : $tone === 'good' ? theme.color.success : theme.color.mutedForeground)};
+  [data-active='true'] > & { color: inherit; }
+`
+
+/** Drawer-only parts (phone `core/nav/DrawerContent`): profile, search, live lines and Add. The desktop sidebar has these in its top bar. */
+const DrawerOnly = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: ${({ theme }) => theme.spacing[2]};
+  padding: ${({ theme }) => `${theme.spacing[3]} ${theme.spacing[3]} 0`};
+  @media ${({ theme }) => theme.media.md} { display: none; }
+`
+
+const DrawerRow = styled.button`
+  display: flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.spacing[2.5]};
+  width: 100%;
+  min-height: 44px;
+  padding: ${({ theme }) => `0 ${theme.spacing[3]}`};
+  border: 0;
+  border-radius: ${({ theme }) => theme.radii.md};
+  background: transparent;
+  color: ${({ theme }) => theme.color.foreground};
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  .who { display: flex; flex-direction: column; min-width: 0; }
+  .who b, .who small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .who small { color: ${({ theme }) => theme.color.mutedForeground}; }
+  ${focusRing}
+`
+
+const Avatar = styled.span`
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  display: grid;
+  place-items: center;
+  background: ${({ theme }) => theme.color.sage};
+  color: ${({ theme }) => theme.color.sageText};
+  font-weight: 600;
+`
+
+const SearchRow = styled(DrawerRow)`
+  background: ${({ theme }) => theme.color.muted};
+  color: ${({ theme }) => theme.color.mutedForeground};
+`
+
+const AddRow = styled(DrawerRow)`
+  justify-content: center;
+  background: ${({ theme }) => theme.color.primary};
+  background-image: ${({ theme }) => theme.gradient.accent};
+  color: ${({ theme }) => theme.color.primaryForeground};
+  font-weight: 600;
+`
+
+const LiveLine = styled(RowBadge)`
+  margin-right: ${({ theme }) => theme.spacing[1]};
+  @media ${({ theme }) => theme.media.md} { display: none; }
+`
+
 const RowWrapper = styled.div`
   position: relative;
   display: flex;
   align-items: center;
+`
+
+const DesktopRow = styled(RowWrapper)`
+  display: none;
+  @media ${({ theme }) => theme.media.md} { display: flex; }
 `
 
 /**
@@ -305,12 +361,12 @@ const NavRow = styled(NavLink)<{
    * hatch of passing a className callback silently does nothing.
    */
   ${({ $active, $color, theme }) => $active && css`
-    background: color-mix(in srgb, ${$color} 14%, transparent);
-    color: ${theme.chrome.fg};
+    background: ${theme.color.primaryDeep};
+    color: ${theme.color.heroForeground};
     font-weight: 600;
 
     & > svg {
-      color: ${$color};
+      color: ${theme.color.heroForeground};
     }
   `}
 `
@@ -362,6 +418,8 @@ const Chevron = styled.button<{ $open: boolean }>`
   color: ${({ theme }) => theme.color.mutedForeground};
   cursor: pointer;
   transition: background-color 140ms, color 140ms;
+  /* A small glyph with a full-height target. */
+  &::before { content: ''; position: absolute; inset: -6px -4px -6px -8px; }
 
   &:hover {
     background: ${({ theme }) => theme.chrome.ctl};
@@ -394,7 +452,9 @@ const SubList = styled.div<{ $open: boolean; $count: number }>`
   overflow: hidden;
   max-height: ${({ $open, $count }) => ($open ? `${$count * 34 + 8}px` : '0px')};
   opacity: ${({ $open }) => ($open ? 1 : 0)};
-  transition: max-height 220ms cubic-bezier(0.16, 1, 0.3, 1), opacity 160ms ease;
+  /* Shut branches leave the tab order too. */
+  visibility: ${({ $open }) => ($open ? 'visible' : 'hidden')};
+  transition: max-height 220ms cubic-bezier(0.16, 1, 0.3, 1), opacity 160ms ease, visibility 0s linear ${({ $open }) => ($open ? '0ms' : '220ms')};
 
   margin: 2px 0 ${({ theme }) => theme.spacing[1]} ${({ theme }) => theme.spacing[4]};
   padding-left: ${({ theme }) => theme.spacing[3]};
@@ -418,212 +478,43 @@ const TooltipBody = styled.div`
   gap: ${({ theme }) => theme.spacing[2]};
 `
 
-const QuickActionsBar = styled.div`
-  display: flex;
-  align-items: center;
-  gap: ${({ theme }) => theme.spacing[1.5]};
-  padding: ${({ theme }) => `0 ${theme.spacing[3]}`};
-  margin-bottom: ${({ theme }) => theme.spacing[2]};
-`
-
-const QuickActionButton = styled.button`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: ${({ theme }) => theme.spacing[1.5]};
-  padding: ${({ theme }) => `${theme.spacing[1.5]} ${theme.spacing[2]}`};
-  border-radius: ${({ theme }) => theme.radii.sm};
-  background: transparent;
-  border: 1px solid ${({ theme }) => theme.chrome.border};
-  color: ${({ theme }) => theme.color.mutedForeground};
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 140ms, color 140ms, border-color 140ms;
-  flex: 1;
-
-  &:hover {
-    background: ${({ theme }) => theme.chrome.ctl};
-    color: ${({ theme }) => theme.chrome.fg};
-  }
-
-  svg {
-    width: 13px;
-    height: 13px;
-  }
-
-  ${focusRing}
-`
-
-const FooterSection = styled.div`
-  padding: ${({ theme }) => theme.spacing[2]};
-  border-top: 1px solid ${({ theme }) => theme.chrome.border};
-  position: relative;
-  z-index: 2;
-`
-
-const UserBlock = styled.button<{ $collapsed: boolean }>`
-  width: 100%;
-  border: 1px solid transparent;
-  border-radius: ${({ theme }) => theme.radii.md};
-  background: transparent;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  padding: ${({ theme }) => theme.spacing[2]};
-  display: flex;
-  align-items: center;
-  gap: ${({ theme }) => theme.spacing[2.5]};
-  position: relative;
-  transition: background-color 150ms ease, border-color 150ms ease;
-
-  &:hover {
-    background: ${({ theme }) => theme.chrome.ctl};
-    border-color: ${({ theme }) => theme.chrome.border};
-  }
-
-  ${focusRing}
-
-  ${({ $collapsed, theme }) => $collapsed && css`
-    justify-content: center;
-    padding: ${theme.spacing[2]} 0;
-  `}
-`
-
-const AvatarWrapper = styled.div`
-  position: relative;
-  flex-shrink: 0;
-
-  .status-dot {
-    position: absolute;
-    bottom: -1px;
-    right: -1px;
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: ${({ theme }) => theme.color.success};
-    border: 2px solid ${({ theme }) => theme.color.card};
-    animation: ${pulseGlow} 2.5s infinite ease-in-out;
-  }
-`
-
-const Avatar = styled.div`
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: ${({ theme }) => theme.color.accent};
-  color: ${({ theme }) => theme.color.accentForeground};
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: ${({ theme }) => theme.typography.fontSize.sm};
-  font-weight: 700;
-`
-
-const AvatarImage = styled.img`
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  object-fit: cover;
-`
-
-const UserInfo = styled.div<{ $collapsed: boolean }>`
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-  align-items: flex-start;
-  display: ${({ $collapsed }) => $collapsed ? 'none' : 'flex'};
-
-  .name {
-    font-size: ${({ theme }) => theme.typography.fontSize.sm};
-    font-weight: 600;
-    color: ${({ theme }) => theme.color.foreground};
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 100%;
-    letter-spacing: -0.01em;
-  }
-
-  .meta {
-    font-size: 11px;
-    font-weight: 500;
-    color: ${({ theme }) => theme.color.mutedForeground};
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 100%;
-  }
-`
-
-const DropdownIconWrapper = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: ${({ theme }) => theme.color.mutedForeground};
-  margin-left: auto;
-
-  svg {
-    width: 15px;
-    height: 15px;
-  }
-`
-
-/** Persisted key for an area's open/closed override. */
-const openKey = (item: NavItem) => `nav:${item.key}`
-
 export function Sidebar() {
   const [collapsed, setCollapsed] = useState(false)
-  const {
-    sidebarOpen, collapsedSections, toggleSectionCollapsed, setSectionCollapsed,
-    toggleTheme, theme, setCmdPaletteOpen,
-  } = useUIStore()
-  const user = useAuthStore(s => s.user)
+  const { sidebarOpen, setSidebarOpen, setCmdPaletteOpen } = useUIStore()
+  const root = useRef<HTMLElement>(null)
+  useDragAway(root, { edge: 'left', enabled: sidebarOpen, onDismiss: () => setSidebarOpen(false) })
+  // Hand the drawer back to its own transition, from wherever the finger left it.
+  useLayoutEffect(() => { if (root.current) { root.current.style.transition = ''; root.current.style.transform = '' } }, [sidebarOpen])
   const styledTheme = useTheme()
   const { pathname } = useLocation()
-
-  const isAdmin = !!user?.is_admin
-  const sections = useMemo(() => navSections(isAdmin), [isAdmin])
+  const enabled = useEnabledAreas()
+  const { badges, lines } = useNavLive()
+  const user = useAuthStore((s) => s.user)
+  const add = useAdd()
+  const navigate = useNavigate()
+  const fromDrawer = (then: () => void) => () => { setSidebarOpen(false); then() }
+  const { config } = useWorkspaceConfig()
+  const sections = useMemo(() => navSections(enabled, config), [enabled, config.goals, config.milestones]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Longest-prefix match, so /app/finance/transactions highlights that row and
   // not Finance's Overview (whose path is the bare /app/finance).
   const current = resolvePath(pathname)
   const activeItemKey = current?.item.key
 
-  /*
-   * Force the area you just entered open. Keyed on the active area CHANGING,
-   * not on every render — otherwise collapsing the branch you are standing in
-   * would be undone on the next paint and the chevron would look broken.
-   */
-  const prevArea = useRef<string | undefined>(activeItemKey)
-  useEffect(() => {
-    if (activeItemKey && activeItemKey !== prevArea.current) {
-      const item = sections.flatMap(s => s.items).find(i => i.key === activeItemKey)
-      if (item?.subs?.length) setSectionCollapsed(openKey(item), false)
-    }
-    prevArea.current = activeItemKey
-  }, [activeItemKey, sections, setSectionCollapsed])
+  /* Only the area you are in is open by default. The chevron overrides that for one area at a time and
+     the override is dropped as soon as you move to another area, so the sidebar stays short. */
+  const [manual, setManual] = useState<{ key: string; open: boolean } | null>(null)
+  useEffect(() => { setManual(null) }, [activeItemKey])
+  const isOpen = (item: NavItem) => (manual?.key === item.key ? manual.open : item.key === activeItemKey)
 
-  /*
-   * Five groups and fifteen rows do not fit a 720px viewport, so this column
-   * scrolls — which is fine right up until the row you are on is the one below
-   * the fold. Pull it into view on every navigation. `nearest` so a row that is
-   * already visible does not jerk the list to centre it.
-   */
+  // Keep the current row in view on navigation.
   const navRef = useRef<HTMLElement>(null)
   useEffect(() => {
-    const active = navRef.current?.querySelector('[data-active="true"]')
-    active?.scrollIntoView({ block: 'nearest' })
+    navRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'nearest' })
   }, [pathname])
 
   const colorFor = (item: NavItem) =>
     item.domain ? styledTheme.domain[item.domain] : styledTheme.chrome.fgMuted
-
-  /** Open iff explicitly set; otherwise open exactly when you are inside it. */
-  const isOpen = (item: NavItem) => {
-    const override = collapsedSections[openKey(item)]
-    return override === undefined ? item.key === activeItemKey : !override
-  }
 
   const tooltipFor = (label: string, shortcut?: string) => (
     <TooltipBody>
@@ -636,13 +527,13 @@ export function Sidebar() {
     const Icon = sub.icon
     const color = colorFor(item)
     const active = current?.item.key === item.key && current?.sub?.key === sub.key
-
     return (
       <RowWrapper key={`${item.key}:${sub.key}`}>
         <RowIndicator $color={color} $active={active} />
         <NavRow to={sub.to} $collapsed={false} $color={color} $active={active} $sub data-active={active}>
           <Icon />
           <span className="label">{sub.label}</span>
+          {item.key === 'finance' && badges[sub.key] && <RowBadge $tone={badges[sub.key]!.tone}>{badges[sub.key]!.text}</RowBadge>}
         </NavRow>
       </RowWrapper>
     )
@@ -651,47 +542,47 @@ export function Sidebar() {
   const renderItem = (item: NavItem) => {
     const Icon = item.icon
     const color = colorFor(item)
+
+    if (item.action === 'search') {
+      return (
+        <DesktopRow key={item.key}>
+          <Tooltip side="right" disabled={!collapsed} content={tooltipFor(item.label)}>
+            <NavRow
+              as="button"
+              type="button"
+              to="#"
+              onClick={() => setCmdPaletteOpen(true)}
+              $collapsed={collapsed}
+              $color={color}
+              $active={false}
+              style={{ background: 'transparent', border: 0, font: 'inherit', cursor: 'pointer', textAlign: 'left' }}
+            >
+              <Icon />
+              <span className="label">{item.label}</span>
+            </NavRow>
+          </Tooltip>
+        </DesktopRow>
+      )
+    }
+
     const branches = !!item.subs?.length
     const open = branches && !collapsed && isOpen(item)
-
-    /*
-     * An expanded area with subs is "active" only when you are on the area
-     * itself with no sub resolved — otherwise the highlight belongs to the
-     * visible child, and lighting both reads as two current pages.
-     *
-     * On the COLLAPSED rail there is no visible child to carry it, so the area
-     * takes the highlight for anything beneath it. Without this branch, sitting
-     * on /app/finance/transactions with the rail collapsed highlighted nothing
-     * at all, and the rail stopped answering "where am I".
-     */
+    // An expanded area is "active" only on its own page with no sub resolved; the visible child carries it otherwise.
     const inThisArea = current?.item.key === item.key
-    const active = branches && !collapsed
-      ? inThisArea && !current?.sub
-      : inThisArea
+    const active = branches && !collapsed ? inThisArea && !current?.sub : inThisArea
 
     return (
       <div key={item.key}>
         <RowWrapper>
-          <Tooltip
-            side="right"
-            disabled={!collapsed}
-            content={tooltipFor(item.label, item.shortcut)}
-          >
+          <Tooltip side="right" disabled={!collapsed} content={tooltipFor(item.label, item.shortcut)}>
             {branches ? (
-              <AreaRow
-                to={item.to}
-                $collapsed={collapsed}
-                $color={color}
-                $active={active}
-                $open={open}
-                $hasChevron={!collapsed}
-                data-active={active}
-              >
+              <AreaRow to={item.to} $collapsed={collapsed} $color={color} $active={active} $open={open} $hasChevron={!collapsed} data-active={active}>
                 <Icon />
                 <span className="label">{item.label}</span>
+                {lines[item.key] && <LiveLine>{lines[item.key]}</LiveLine>}
               </AreaRow>
             ) : (
-              <NavRow to={item.to} $collapsed={collapsed} $color={color} $active={active} data-active={active}>
+              <NavRow to={item.to} end $collapsed={collapsed} $color={color} $active={active} data-active={active}>
                 <Icon />
                 <span className="label">{item.label}</span>
               </NavRow>
@@ -702,7 +593,7 @@ export function Sidebar() {
             <Chevron
               type="button"
               $open={open}
-              onClick={() => toggleSectionCollapsed(openKey(item))}
+              onClick={() => setManual({ key: item.key, open: !open })}
               aria-expanded={open}
               aria-label={`${open ? 'Collapse' : 'Expand'} ${item.label}`}
             >
@@ -721,7 +612,7 @@ export function Sidebar() {
   }
 
   return (
-    <SidebarRoot $collapsed={collapsed} $mobileOpen={sidebarOpen}>
+    <SidebarRoot ref={root} $collapsed={collapsed} $mobileOpen={sidebarOpen}>
       <ToggleButton
         $collapsed={collapsed}
         onClick={() => setCollapsed(!collapsed)}
@@ -731,10 +622,19 @@ export function Sidebar() {
       </ToggleButton>
 
       <BrandPanel $collapsed={collapsed}>
+        <PaosLogo size={30} />
         <BrandText $collapsed={collapsed}>
-          <span className="name">Control <span className="accent">Tower</span></span>
+          <span className="name">PAOS</span>
         </BrandText>
       </BrandPanel>
+
+      <DrawerOnly>
+        <DrawerRow type="button" onClick={fromDrawer(() => navigate('/app/settings'))} aria-label="Profile and settings">
+          <Avatar aria-hidden>{(user?.name || user?.email || 'P').charAt(0).toUpperCase()}</Avatar>
+          <span className="who"><b>{user?.name || 'Your profile'}</b><small>{user?.email}</small></span>
+        </DrawerRow>
+        <SearchRow type="button" onClick={fromDrawer(() => setCmdPaletteOpen(true))}><Search size={16} />Search</SearchRow>
+      </DrawerOnly>
 
       <NavList ref={navRef} aria-label="Main navigation">
         {sections.map((section) => (
@@ -747,48 +647,9 @@ export function Sidebar() {
         ))}
       </NavList>
 
-      {!collapsed && (
-        <QuickActionsBar>
-          <QuickActionButton onClick={toggleTheme} title="Toggle theme">
-            {theme === 'dark' ? <Moon /> : <Sun />}
-            <span>{theme === 'dark' ? 'Dark' : 'Light'}</span>
-          </QuickActionButton>
-
-          <QuickActionButton onClick={() => setCmdPaletteOpen(true)} title="Open command palette (⌘K)">
-            <Command />
-            <span>⌘K</span>
-          </QuickActionButton>
-        </QuickActionsBar>
-      )}
-
-      <FooterSection>
-        <DropdownMenu>
-          <DropdownMenuTrigger>
-            <UserBlock $collapsed={collapsed} aria-label={`User menu: ${user?.name || 'User'}`}>
-              <AvatarWrapper>
-                {user?.picture_url ? (
-                  <AvatarImage src={user.picture_url} alt="" referrerPolicy="no-referrer" />
-                ) : (
-                  <Avatar>{(user?.name || 'U')[0].toUpperCase()}</Avatar>
-                )}
-                <div className="status-dot" />
-              </AvatarWrapper>
-
-              <UserInfo $collapsed={collapsed}>
-                <span className="name">{user?.name || 'User'}</span>
-                <span className="meta">{accountLabel(user)}</span>
-              </UserInfo>
-
-              {!collapsed && (
-                <DropdownIconWrapper>
-                  <ChevronsUpDown />
-                </DropdownIconWrapper>
-              )}
-            </UserBlock>
-          </DropdownMenuTrigger>
-          <AccountMenuBody side="top" align="start" />
-        </DropdownMenu>
-      </FooterSection>
+      <DrawerOnly style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}>
+        <AddRow type="button" onClick={fromDrawer(() => add.open())}><Plus size={18} />Add</AddRow>
+      </DrawerOnly>
     </SidebarRoot>
   )
 }

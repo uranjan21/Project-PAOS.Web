@@ -30,7 +30,7 @@ export const GlobalStyles = createGlobalStyle`
 
   /*
    * Headings inherit the sans body face. They previously defaulted to the
-   * serif family here, which violated the Control Tower "no serif in UI" rule and
+   * serif family here, which violated the PAOS "no serif in UI" rule and
    * forced an equal-specificity override in the app's ThemeProvider that only
    * won by stylesheet injection order. Opt into the display face explicitly
    * (hero numerals, wordmark) rather than opting out of it everywhere.
@@ -92,6 +92,30 @@ export const GlobalStyles = createGlobalStyle`
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
+    }
+  }
+
+  /*
+   * 44px touch targets on phones and touch screens. Controls whose drawn size carries meaning
+   * (switches, round ticks) opt out with data-compact and enlarge their hit area instead.
+   */
+  @media (pointer: coarse), (max-width: 767px) {
+    button:not([role='switch']):not([data-compact]),
+    select,
+    input:not([type='checkbox']):not([type='radio']):not([type='range']) {
+      min-height: 44px;
+    }
+    button:not([role='switch']):not([data-compact]) { min-width: 44px; }
+    label:has(> input[type='checkbox']) { min-height: 44px; }
+    button[role='switch'], button[data-compact] { position: relative; }
+    button[role='switch']::before, button[data-compact]::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      transform: translate(-50%, -50%);
     }
   }
 

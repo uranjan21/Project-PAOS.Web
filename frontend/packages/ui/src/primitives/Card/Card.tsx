@@ -4,23 +4,15 @@ import styled, { css } from 'styled-components';
 import { textRole, truncate } from '../../theme/mixins';
 
 /**
- * Card — the app's primary surface.
- *
- * Rebuilt 2026-07-21 for the Expressive direction. What was wrong before:
- *   - `default` and `glass` hardcoded `box-shadow: 0 1px 2px rgba(0,0,0,0.05)`,
- *     which is invisible on the #0C0A09 dark background. Only `elevated` read
- *     a theme value, so most cards had no elevation cue in dark mode at all.
- *   - `CardTitle` was 11px on mobile and 14px on desktop — a heading smaller
- *     than the body text it sat above.
- *   - Padding was a hand-rolled responsive table of raw px per size.
- *   - `interactive` lifted 4px and scaled 1.01, which reflows text on hover.
- *
- * Variants now map onto the elevation scale, so light and dark both get a
- * real depth cue from one source.
+ * Card — the app's primary surface. Phone parity (2026-12-20): `flat` = cream card with a
+ * hairline, radius lg (20), NO shadow; `hero` = the deep-green hero card (radius xl, white text,
+ * gold actions) — at most one per screen; `sage` = pale sage panel. Legacy variants
+ * (raised/floating/glass/gradient/outline/ghost) are kept so call sites compile; they all
+ * resolve to flat-style surfaces now.
  */
 
 export type CardVariant =
-  | 'flat' | 'raised' | 'floating' | 'glass' | 'gradient' | 'outline' | 'ghost'
+  | 'flat' | 'hero' | 'sage' | 'raised' | 'floating' | 'glass' | 'gradient' | 'outline' | 'ghost'
   /** @deprecated legacy names — `default` -> `flat`, `elevated` -> `raised`. */
   | 'default' | 'elevated';
 
@@ -77,66 +69,42 @@ const SIZE_PADDING: Record<CardSize, ReturnType<typeof css>> = {
   `,
 };
 
+const flatSurface = css`
+  background: ${({ theme }) => theme.color.card};
+  border: ${({ theme }) => theme.border.hairline} solid ${({ theme }) => theme.color.border};
+  box-shadow: none;
+`;
+
 const variantStyles: Record<ResolvedCardVariant, ReturnType<typeof css>> = {
-  /*
-   * flat/raised/floating map onto the elevation scale, as this file's docblock
-   * always claimed they did. They had drifted into hardcoded 32–48px diffuse
-   * halos over translucent gradients — a soft muddy edge instead of a crisp
-   * one, plus a backdrop-filter that did nothing (cards sit on an opaque page)
-   * and cost a compositing layer per card.
-   */
-  /*
-   * `flat` is the default, so it is what a page reads as. It borrows the
-   * module kit's BORDER and SHADOW (`theme.surface.*`) so a Card sits at the
-   * same depth as a `ModuleGrid` tile — before this, elevation[1]'s two 1px
-   * layers had no ambient lift and a Card-built page (Transactions) looked
-   * flat beside a module-built one.
-   *
-   * It deliberately does NOT take `surface.card`'s translucent gradient or
-   * `surface.filter`'s blur: this file's docblock records why those were
-   * removed — muddy edges and a compositing layer per card, on a page that is
-   * opaque anyway. Matching depth was the actual goal; the blur never was.
-   */
-  flat: css`
-    background: ${({ theme }) => theme.color.card};
-    border: ${({ theme }) => theme.border.hairline} solid ${({ theme }) => theme.surface.border};
-    box-shadow: ${({ theme }) => theme.surface.shadow};
-  `,
-  raised: css`
-    background: ${({ theme }) => theme.color.card};
-    border: ${({ theme }) => theme.border.hairline} solid ${({ theme }) => theme.color.border};
-    box-shadow: ${({ theme }) => theme.elevation[2]};
-  `,
-  floating: css`
-    background: ${({ theme }) => theme.color.card};
-    border: ${({ theme }) => theme.border.hairline} solid ${({ theme }) => theme.color.border};
-    box-shadow: ${({ theme }) => theme.elevation[3]};
-  `,
-  glass: css`
-    background: ${({ theme }) => theme.glass.background};
-    border: ${({ theme }) => theme.border.hairline} solid ${({ theme }) => theme.glass.border};
-    backdrop-filter: ${({ theme }) => theme.glass.regular};
-    -webkit-backdrop-filter: ${({ theme }) => theme.glass.regular};
-    box-shadow: ${({ theme }) => theme.elevation[2]};
-  `,
-  /** Accent-tinted surface for the one hero card per view. */
+  flat: flatSurface,
+  raised: flatSurface,
+  floating: flatSurface,
+  glass: flatSurface,
   gradient: css`
-    background:
-      ${({ theme }) => theme.gradient.meshA},
-      ${({ theme }) => theme.color.card};
-    border: ${({ theme }) => theme.border.hairline} solid
-      color-mix(in srgb, ${({ theme }) => theme.color.accent} 28%, ${({ theme }) => theme.color.border});
-    box-shadow: ${({ theme }) => theme.elevation[2]};
+    background: ${({ theme }) => theme.color.sage};
+    border: ${({ theme }) => theme.border.hairline} solid ${({ theme }) => theme.color.border};
+  `,
+  sage: css`
+    background: ${({ theme }) => theme.color.sage};
+    border: ${({ theme }) => theme.border.hairline} solid transparent;
+  `,
+  /** Deep palette gradient + white text. Children use `theme.color.heroForeground` / `heroMuted`. */
+  hero: css`
+    background: ${({ theme }) => theme.color.primaryDeep};
+    background-image: ${({ theme }) => theme.gradient.hero};
+    border: none;
+    color: ${({ theme }) => theme.color.heroForeground};
+    --card-fg: ${({ theme }) => theme.color.heroForeground};
+    h2, h3 { color: ${({ theme }) => theme.color.heroForeground}; }
+    p { color: ${({ theme }) => theme.color.heroMuted}; }
   `,
   outline: css`
     background: transparent;
     border: ${({ theme }) => theme.border.hairline} solid ${({ theme }) => theme.color.border};
-    box-shadow: none;
   `,
   ghost: css`
     background: transparent;
     border: none;
-    box-shadow: none;
   `,
 };
 
@@ -149,14 +117,12 @@ const StyledCard = styled.div<{
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: ${({ theme }) => theme.radii.md};
+  border-radius: ${({ $variant, theme }) => ($variant === 'hero' ? theme.radii.xl : theme.radii.lg)};
   color: ${({ theme }) => theme.color.cardForeground};
   ${({ $size }) => SIZE_PADDING[$size]}
   ${({ $variant }) => variantStyles[$variant]}
 
   transition:
-    box-shadow ${({ theme }) => theme.motion.duration.normal} ${({ theme }) => theme.motion.easing.standard},
-    transform ${({ theme }) => theme.motion.duration.normal} ${({ theme }) => theme.motion.easing.standard},
     border-color ${({ theme }) => theme.motion.duration.normal} ${({ theme }) => theme.motion.easing.standard};
 
   ${({ $interactive, theme }) =>
@@ -164,13 +130,7 @@ const StyledCard = styled.div<{
     css`
       cursor: pointer;
       &:hover {
-        box-shadow: ${theme.elevation[2]};
-        /* translate only — the old rule also scaled 1.01, which reflowed text */
-        transform: translateY(-1px);
-        border-color: color-mix(in srgb, ${theme.color.accent} 30%, ${theme.color.border});
-      }
-      &:active {
-        transform: translateY(0);
+        border-color: ${theme.color.input};
       }
       &:focus-visible {
         outline: ${theme.border.focus} solid ${theme.color.ring};
@@ -222,8 +182,8 @@ export const TitleGroup = styled.div`
     width: 30px;
     height: 30px;
     border-radius: ${({ theme }) => theme.radii.sm};
-    background: ${({ theme }) => `color-mix(in srgb, ${theme.color.accent} 12%, transparent)`};
-    color: ${({ theme }) => theme.color.accent};
+    background: ${({ theme }) => theme.color.sage};
+    color: ${({ theme }) => theme.color.sageText};
   }
 
   & > svg,

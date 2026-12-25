@@ -1,78 +1,61 @@
 /**
- * Settings → Appearance.
- *
- * Phase 4 conversion to the canvas's `settings:appearance` composition —
- * controls(12) · rows(6) · controls(6) — driven by the uiStore.
- *
- * ONE DEPARTURE: the canvas's Theme module carries a Density segment and a
- * base-font-size slider. Type scale is a design-system decision made in
- * `packages/ui`, not a user preference; exposing a slider that writes nowhere
- * would be a dead control. Mode and Palette — which are real — stay.
- *
- * TRIMMED TO ONE MODULE, 2026-08-03. Two others were deleted for reporting
- * things rather than setting them: "Layout and motion" showed a count of
- * collapsed nav sections and whether the OS asks for reduced motion, and
- * "Domain colours" was a three-row legend explaining that area colours are
- * fixed. Neither could be acted on.
- *
- * `uiStore` persists exactly three things — `theme`, `palette` and
- * `collapsedSections` — and the first two ARE the module below. So one card is
- * not this tab being thin; it is this tab being complete. Anything more would
- * have to be invented.
+ * Settings → Appearance: light/dark (shared with the phone via `theme` in `settings.kv`) and the colour
+ * theme (the phone's palette list from `@ct/shared/theme/palettes`; the palette itself is stored per device).
  */
-import { useMemo } from 'react'
-import { Layers } from 'lucide-react'
-import { ModuleGrid, type ModuleSpec } from '@ct/shared/components/modules'
-import { useUIStore } from '@ct/shared/stores/uiStore'
-import { PALETTES } from '@ct/shared/theme/palettes'
+import styled from 'styled-components'
+import { Check } from 'lucide-react'
+import { PALETTES, TEXT_SIZES, type TextSize } from '@ct/shared/theme/palettes'
+import { useUIStore, type ThemeMode } from '@ct/shared/stores/uiStore'
+import { saveShared } from '@ct/shared/lib/sharedSettings'
+import { SegmentedControl } from '@ledgr/ui'
+
+const Wrap = styled.div`display:flex;flex-direction:column;gap:${({ theme }) => theme.spacing[5]};max-width:880px;`
+const Block = styled.section`
+  background:${({ theme }) => theme.color.card};border:1px solid ${({ theme }) => theme.color.border};border-radius:${({ theme }) => theme.radii.lg};
+  padding:${({ theme }) => theme.spacing[4]};display:flex;flex-direction:column;gap:${({ theme }) => theme.spacing[3]};
+`
+const H = styled.h2`margin:0;font-size:${({ theme }) => theme.typography.fontSize.lg};font-weight:600;`
+const Sub = styled.div`font-size:${({ theme }) => theme.typography.fontSize.sm};color:${({ theme }) => theme.color.mutedForeground};`
+const Grid = styled.div`display:grid;gap:${({ theme }) => theme.spacing[3]};grid-template-columns:repeat(auto-fill,minmax(150px,1fr));`
+const Swatch = styled.button<{ $on: boolean }>`
+  display:flex;flex-direction:column;gap:8px;align-items:stretch;padding:10px;cursor:pointer;text-align:left;font:inherit;color:inherit;
+  background:${({ theme }) => theme.color.background};border-radius:14px;
+  border:2px solid ${({ theme, $on }) => ($on ? theme.color.primaryDeep : theme.color.border)};
+  &:hover{border-color:${({ theme }) => theme.color.input};}
+  &:focus-visible{outline:2px solid ${({ theme }) => theme.color.ring};outline-offset:2px;}
+`
+const Chips = styled.div`display:flex;height:34px;border-radius:9px;overflow:hidden;border:1px solid rgba(0,0,0,.08);`
+const Name = styled.div`display:flex;align-items:center;gap:6px;font-weight:600;font-size:${({ theme }) => theme.typography.fontSize.base};`
 
 export function AppearanceSection() {
-  const { theme: mode, setTheme, palette, setPalette } = useUIStore()
-
-  const modules = useMemo<ModuleSpec[]>(() => {
-    const paletteIndex = PALETTES.findIndex(p => p.id === palette)
-
-    return [
-      {
-        kind: 'controls',
-        span: 12,
-        title: 'Theme',
-        subtitle: 'Applies instantly across every area',
-        icon: Layers,
-        rows: [
-          {
-            title: 'Palette',
-            meta: PALETTES[paletteIndex]?.label ?? 'Custom',
-            control: 'swatches',
-            /*
-             * Each chip shows the whole palette, not one stop: `swatch[0]` is
-             * the background, so a chip built from it would render every
-             * palette as the same near-neutral. The three stops as a gradient
-             * is what the old picker drew, and it is what tells them apart.
-             */
-            swatches: PALETTES.map((p, i) => ({
-              color: `linear-gradient(135deg, ${p.swatch[0]} 0%, ${p.swatch[0]} 33%, ${p.swatch[1]} 33%, ${p.swatch[1]} 66%, ${p.swatch[2]} 66%)`,
-              active: i === paletteIndex,
-            })),
-          },
-          {
-            title: 'Mode',
-            meta: 'Light or dark chrome',
-            control: 'segment',
-            options: ['Light', 'Dark'],
-            value: mode === 'dark' ? 'Dark' : 'Light',
-          },
-        ],
-        onSelect: (i: number, value: string) => {
-          if (i === 1) setTheme(value === 'Dark' ? 'dark' : 'light')
-        },
-        onSwatch: (i: number, swatchIndex: number) => {
-          if (i === 0) setPalette(PALETTES[swatchIndex].id)
-        },
-      },
-    ]
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, palette])
-
-  return <ModuleGrid modules={modules} />
+  const { theme: mode, setTheme, palette, setPalette, textSize, setTextSize } = useUIStore()
+  return (
+    <Wrap>
+      <Block>
+        <div><H>Theme</H><Sub>Auto follows your system’s dark mode. Shared with the phone.</Sub></div>
+        <div>
+          <SegmentedControl
+            value={mode}
+            onChange={(v) => { const t = v as ThemeMode; setTheme(t); void saveShared('theme', t === 'auto' ? 'system' : t).catch(() => {}) }}
+            options={[{ value: 'auto', label: 'Auto' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]}
+          />
+        </div>
+      </Block>
+      <Block>
+        <div><H>Colour</H><Sub>Ink, links, soft panels, icons and charts in every area. Gold stays the button colour. Saved in this browser.</Sub></div>
+        <Grid role="radiogroup" aria-label="Colour theme">
+          {PALETTES.map((p) => (
+            <Swatch key={p.id} type="button" role="radio" aria-checked={palette === p.id} $on={palette === p.id} onClick={() => setPalette(p.id)}>
+              <Chips>{p.swatch.map((c, i) => <div key={i} style={{ flex: 1, background: c }} />)}</Chips>
+              <Name>{p.label}{palette === p.id && <Check size={14} />}</Name>
+            </Swatch>
+          ))}
+        </Grid>
+      </Block>
+      <Block>
+        <div><H>Text size</H><Sub>Saved in this browser.</Sub></div>
+        <div><SegmentedControl value={textSize} onChange={(v) => setTextSize(v as TextSize)} options={TEXT_SIZES.map(({ value, label }) => ({ value, label }))} /></div>
+      </Block>
+    </Wrap>
+  )
 }

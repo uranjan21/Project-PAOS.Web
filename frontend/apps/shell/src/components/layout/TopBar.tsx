@@ -1,6 +1,7 @@
 import { resolvePath } from '@/config/navigation'
-import { Sun, Moon, Search, Menu, Sparkles, ChevronRight, Home } from 'lucide-react'
-import { NotificationBell } from '@/components/NotificationBell'
+import { Search, Menu, ChevronRight, Plus } from 'lucide-react'
+import { House as Home } from '@ct/shared/icons'
+import { useAdd } from '@ct/finance/paos/add'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useUIStore } from '@ct/shared/stores/uiStore'
 import { useAuthStore } from '@ct/shared/stores/authStore'
@@ -28,16 +29,17 @@ import { TOPBAR_HEIGHT } from '@ct/shared/theme/layout'
 const HeaderRoot = styled.header`
   position: relative;
   height: ${TOPBAR_HEIGHT};
+  padding-top: env(safe-area-inset-top, 0px);
+  box-sizing: content-box;
   flex-shrink: 0;
   z-index: 30;
   border-bottom: 1px solid ${({ theme }) => theme.chrome.border};
-  background: ${({ theme }) => theme.chrome.bg};
-  backdrop-filter: ${({ theme }) => theme.glass.regular};
-  -webkit-backdrop-filter: ${({ theme }) => theme.glass.regular};
+  background: ${({ theme }) => theme.color.background};
   display: flex;
   align-items: center;
-  gap: ${({ theme }) => theme.spacing[4]};
-  padding: 0 ${({ theme }) => theme.spacing[5]};
+  gap: ${({ theme }) => theme.spacing[3]};
+  padding-left: ${({ theme }) => theme.spacing[4]};
+  padding-right: ${({ theme }) => theme.spacing[4]};
 `
 
 const LeftSide = styled.div`
@@ -109,7 +111,7 @@ const Crumbs = styled.nav`
 `
 
 /** Every header control shares one height so the bar reads as a single row. */
-const CTL_HEIGHT = '32px'
+const CTL_HEIGHT = '36px'
 
 const HomeButton = styled.button`
   display: flex;
@@ -118,7 +120,7 @@ const HomeButton = styled.button`
   width: ${CTL_HEIGHT};
   height: ${CTL_HEIGHT};
   flex-shrink: 0;
-  border-radius: ${({ theme }) => theme.radii.sm};
+  border-radius: 50%;
   border: 1px solid transparent;
   background: transparent;
   color: ${({ theme }) => theme.color.mutedForeground};
@@ -144,8 +146,8 @@ const GlobalSearchContainer = styled.button`
   align-items: center;
   padding: 0 ${({ theme }) => theme.spacing[3]};
   gap: ${({ theme }) => theme.spacing[2]};
-  border-radius: ${({ theme }) => theme.radii.md};
-  background: ${({ theme }) => theme.chrome.ctl};
+  border-radius: ${({ theme }) => theme.radii.full};
+  background: ${({ theme }) => theme.color.card};
   border: 1px solid ${({ theme }) => theme.chrome.border};
   color: ${({ theme }) => theme.color.mutedForeground};
   cursor: pointer;
@@ -199,17 +201,6 @@ const RightCluster = styled.div`
 `
 
 /** Hairline between the two right-hand groups: what you invoke | who you are. */
-const Divider = styled.span`
-  width: 1px;
-  height: 18px;
-  flex-shrink: 0;
-  background: ${({ theme }) => theme.chrome.border};
-  margin: 0 ${({ theme }) => theme.spacing[1]};
-
-  @media ${({ theme }) => theme.media.belowSm} {
-    display: none;
-  }
-`
 
 const IconButton = styled.button`
   display: inline-flex;
@@ -217,7 +208,7 @@ const IconButton = styled.button`
   justify-content: center;
   width: ${CTL_HEIGHT};
   height: ${CTL_HEIGHT};
-  border-radius: ${({ theme }) => theme.radii.sm};
+  border-radius: 50%;
   background: transparent;
   border: 1px solid transparent;
   color: ${({ theme }) => theme.color.mutedForeground};
@@ -234,6 +225,14 @@ const IconButton = styled.button`
     width: 15px;
     height: 15px;
   }
+`
+
+const AddButton = styled.button`
+  display:inline-flex;align-items:center;gap:6px;height:${CTL_HEIGHT};padding:0 14px 0 10px;border-radius:9999px;border:0;cursor:pointer;font:inherit;font-weight:600;
+  background:${({ theme }) => theme.color.primary};color:${({ theme }) => theme.color.primaryForeground};
+  &:hover{background:${({ theme }) => theme.color.primaryHover};}
+  &:focus-visible{outline:2px solid ${({ theme }) => theme.color.ring};outline-offset:2px;}
+  @media ${({ theme }) => theme.media.belowSm} { span{display:none;} padding:0 10px; }
 `
 
 const AvatarButton = styled(IconButton)`
@@ -254,45 +253,10 @@ const AvatarButton = styled(IconButton)`
  * used before. That concat assumed `color.accent` was always a 6-digit hex;
  * it also produced a saturated chip that fought the muted palette.
  */
-const AssistantButton = styled.button`
-  display: inline-flex;
-  align-items: center;
-  gap: ${({ theme }) => theme.spacing[1.5]};
-  padding: 0 ${({ theme }) => theme.spacing[3]};
-  height: ${CTL_HEIGHT};
-  border-radius: ${({ theme }) => theme.radii.md};
-  background: ${({ theme }) => theme.accent.soft};
-  border: 1px solid ${({ theme }) => theme.accent.ring};
-  color: ${({ theme }) => theme.color.accent};
-  font-size: ${({ theme }) => theme.typography.role['body-s'].size};
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 150ms ease, border-color 150ms ease;
-
-  &:hover {
-    background: ${({ theme }) => theme.accent.ring};
-    border-color: ${({ theme }) => theme.color.accent};
-  }
-
-  svg {
-    width: 14px;
-    height: 14px;
-  }
-
-  /* Below sm the label drops and it becomes an icon square — the assistant is
-     the last thing that should fall off a narrow header. */
-  @media ${({ theme }) => theme.media.belowSm} {
-    width: ${CTL_HEIGHT};
-    padding: 0;
-    justify-content: center;
-
-    .label { display: none; }
-  }
-`
 
 export function TopBar() {
-  const { theme, toggleTheme, setCmdPaletteOpen, toggleSidebar, toggleAssistant } = useUIStore()
+  const { setCmdPaletteOpen, toggleSidebar } = useUIStore()
+  const add = useAdd()
   const location = useLocation()
   const navigate = useNavigate()
   const user = useAuthStore(s => s.user)
@@ -354,18 +318,7 @@ export function TopBar() {
           <kbd className="shortcut-badge">⌘K</kbd>
         </GlobalSearchContainer>
 
-        <AssistantButton onClick={toggleAssistant} aria-label="Ask AI" title="Ask AI (⌘J)">
-          <Sparkles />
-          <span className="label">Ask AI</span>
-        </AssistantButton>
-
-        <Divider aria-hidden="true" />
-
-        <IconButton onClick={toggleTheme} aria-label="Toggle theme" title="Toggle theme">
-          {theme === 'dark' ? <Sun /> : <Moon />}
-        </IconButton>
-
-        <NotificationBell />
+        <AddButton type="button" aria-label="Add (⌘N)" title="Add (⌘N)" onClick={() => add.open()}><Plus size={16} /><span>Add</span></AddButton>
 
         <DropdownMenu>
           <DropdownMenuTrigger>
@@ -383,4 +336,3 @@ export function TopBar() {
     </HeaderRoot>
   )
 }
-

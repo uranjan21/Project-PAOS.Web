@@ -25,8 +25,7 @@ const Root = styled.div`
   padding: ${({ theme }) => theme.spacing[4]};
   background: ${({ theme }) => theme.color.card};
   border: 1px solid ${({ theme }) => theme.color.border};
-  border-radius: ${({ theme }) => theme.radii.md};
-  box-shadow: ${({ theme }) => theme.elevation[1]};
+  border-radius: ${({ theme }) => theme.radii.lg};
 `;
 
 const Top = styled.div`
@@ -48,9 +47,9 @@ const IconWrap = styled.div<{ $tone: NonNullable<StatCardProps['tone']> }>`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: ${({ theme }) => theme.radii.md};
+  width: 32px;
+  height: 32px;
+  border-radius: ${({ theme }) => theme.radii.sm};
   background: ${({ theme, $tone }) => {
     switch ($tone) {
       case 'primary':     return theme.color.primary + '15';
@@ -77,7 +76,7 @@ const IconWrap = styled.div<{ $tone: NonNullable<StatCardProps['tone']> }>`
 const Value = styled.div<{ $tone: NonNullable<StatCardProps['tone']> }>`
   font-family: ${({ theme }) => theme.typography.fontFamily.display};
   font-size: ${({ theme }) => theme.typography.fontSize['3xl']};
-  font-weight: ${({ theme }) => theme.typography.fontWeight.bold};
+  font-weight: ${({ theme }) => theme.typography.fontWeight.semibold};
   line-height: ${({ theme }) => theme.typography.lineHeight.tight};
   font-variant-numeric: tabular-nums;
   color: ${({ theme, $tone }) => {

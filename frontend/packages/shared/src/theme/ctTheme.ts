@@ -1,5 +1,5 @@
 /**
- * Control Tower theme entry point.
+ * PAOS theme entry point.
  *
  * This file used to be a second, competing token layer: it overrode the design
  * system's shadows, radii, font families and entire colour set at runtime, so
@@ -14,7 +14,7 @@
  *   - `flatShadowLight/Dark`, whose `ring` was a hardcoded blue in every palette
  */
 import { buildTheme, type Theme } from '@ledgr/ui';
-import { getPalette, type PaletteColors } from './palettes';
+import { getPalette, chartFor, TEXT_SIZES, type PaletteColors, type TextSize } from './palettes';
 
 /**
  * Domain identity colours — the single source of truth.
@@ -48,71 +48,24 @@ export type DomainKey =
   | 'business' | 'content';
 
 const domainLight: Record<DomainKey, string> = {
-  finance: '#CA8A04',
-  health: '#15803D',
-  career: '#0284C7',
-  vault: '#0E7490',
-  general: '#44403C',
-  business: '#C81E1E',
-  content: '#7E22CE',
+  finance: '#b07a14',
+  health: '#2f6b47',
+  career: '#2c5f8f',
+  vault: '#1c6b6b',
+  general: '#4a5a50',
+  business: '#c4553b',
+  content: '#6e2f63',
 };
 
 const domainDark: Record<DomainKey, string> = {
-  finance: '#CA8A04',
-  health: '#4ADE80',
-  career: '#38BDF8',
-  vault: '#22D3EE',
-  general: '#B8B2AC',
-  business: '#F05252',
-  content: '#C084FC',
+  finance: '#e9b858',
+  health: '#8fd19e',
+  career: '#8fc3e8',
+  vault: '#7fcfcf',
+  general: '#b9c8bd',
+  business: '#f08a73',
+  content: '#d6a3cc',
 };
-
-/**
- * Categorical chart series — the fixed slot order for data-viz.
- *
- * Assign in order and never cycle: slot 1 to the first series, slot 2 to the
- * second, and so on. The ORDER is the colourblind-safety mechanism, not a
- * cosmetic choice — adjacent slots are the pairs a reader must tell apart in a
- * stack or a grouped bar, so they carry the separation guarantee.
- *
- * Validated against THIS app's real chart surfaces (light #FFFFFF, dark
- * #1C1917), both modes passing every gate: lightness band, chroma floor,
- * adjacent-pair CVD separation (worst ΔE 9.1 light / 8.4 dark, target ≥8) and
- * the normal-vision floor (worst 19.6 light / 19.3 dark, floor ≥15).
- *
- * Two caveats that come with the palette:
- *  - On the LIGHT surface, aqua/yellow/magenta sit below 3:1 contrast. Charts
- *    using them need direct labels or a table view — do not rely on the fill
- *    alone to carry the value.
- *  - Beyond THREE series on a scatter/bubble/small-multiple (where every pair
- *    is adjacent, not just neighbours), the set no longer clears the floors.
- *    Fold the tail into "Other" or facet instead of adding a 4th hue.
- *
- * These are deliberately NOT the domain colours: a domain is an identity that
- * must stay put, whereas a chart slot is positional.
- */
-const chartLight = [
-  '#2a78d6', // 1 blue
-  '#eb6834', // 2 orange
-  '#1baf7a', // 3 aqua
-  '#eda100', // 4 yellow
-  '#e87ba4', // 5 magenta
-  '#008300', // 6 green
-  '#4a3aa7', // 7 violet
-  '#e34948', // 8 red
-] as const;
-
-/** Same eight hues, re-stepped for the dark surface — not an automatic flip. */
-const chartDark = [
-  '#3987e5',
-  '#d95926',
-  '#199e70',
-  '#c98500',
-  '#d55181',
-  '#008300',
-  '#9085e9',
-  '#e66767',
-] as const;
 
 export interface CtTheme extends Theme {
   domain: Record<DomainKey, string>;
@@ -122,25 +75,31 @@ export interface CtTheme extends Theme {
    * mode as of 2026-08-01, so in-app chrome uses `domain`, not this.
    */
   chromeDomain: Record<DomainKey, string>;
-  /** Categorical chart series, in fixed slot order. See `chartLight` above. */
+  /** Categorical chart series, in rank order (phone `chartFor`). */
   chart: readonly string[];
 }
 
-/** Build the full theme object for a given palette id + light/dark mode. */
-export function getTheme(paletteId: string, mode: 'light' | 'dark'): CtTheme {
+/** Text size scales the type tokens only, as on the phone; spacing and layout stay. */
+function scaleType<T>(value: T, k: number): T {
+  if (typeof value === 'string') return value.replace(/^(\d+(\.\d+)?)px$/, (_, n) => `${Math.round(Number(n) * k)}px`) as T;
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, v]) => [key, scaleType(v, k)])) as T;
+  return value;
+}
+
+/** Build the full theme object for a given palette id, light/dark mode and text size. */
+export function getTheme(paletteId: string, mode: 'light' | 'dark', textSize: TextSize = 'default'): CtTheme {
   const palette = getPalette(paletteId);
   const color: PaletteColors = mode === 'dark' ? palette.dark : palette.light;
-
-  // `chrome` used to be built here as an always-dark {bg,border,fg} triple. It
-  // had zero call sites, and the redesign gives light mode a light sidebar, so
-  // the full mode-following chrome group now comes from buildTheme.
+  const k = TEXT_SIZES.find((t) => t.value === textSize)?.scale ?? 1;
+  const theme = buildTheme({ name: `${palette.id}-${mode}`, mode, color });
   return {
-    ...buildTheme({ name: `${paletteId}-${mode}`, mode, color }),
+    ...theme,
+    typography: k === 1 ? theme.typography : scaleType(theme.typography, k),
     domain: mode === 'dark' ? domainDark : domainLight,
     chromeDomain: domainDark,
-    chart: mode === 'dark' ? chartDark : chartLight,
+    chart: chartFor(palette.id, mode),
   };
 }
 
-/** Back-compat named export (default "monochrome" palette). */
-export const ctLightTheme: CtTheme = getTheme('monochrome', 'light');
+/** Back-compat named export (default "Forest" palette). */
+export const ctLightTheme: CtTheme = getTheme('teal', 'light');

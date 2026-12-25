@@ -1,11 +1,6 @@
 import type { UserProfile } from '../stores/authStore'
 
-/** Secondary identity line for profile surfaces (header, sidebar, account
- * popovers). Deliberately never the raw email address — the full address is
- * private and belongs only in Settings. */
-export function accountLabel(
-  user: Pick<UserProfile, 'is_admin' | 'auth_provider'> | null | undefined
-): string {
-  if (user?.is_admin) return 'Administrator'
+/** Secondary identity line for profile surfaces (header, account popovers). Never the raw email address. */
+export function accountLabel(user: Pick<UserProfile, 'auth_provider'> | null | undefined): string {
   return user?.auth_provider === 'google' ? 'Google account' : 'Personal account'
 }

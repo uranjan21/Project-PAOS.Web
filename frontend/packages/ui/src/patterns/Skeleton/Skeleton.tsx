@@ -16,7 +16,7 @@
  * restate the structure in the styled wrapper and keep the theme as the single
  * source of colour.
  */
-import styled, { css, useTheme } from 'styled-components';
+import styled, { css, keyframes, useTheme } from 'styled-components';
 import type { CSSProperties } from 'react';
 import BaseSkeleton from 'react-loading-skeleton';
 
@@ -52,12 +52,16 @@ export interface SkeletonProps {
  * container. `--base-color` / `--highlight-color` / `--animation-duration` are
  * written inline by the library from the props; everything below is layout.
  */
+const appear = keyframes`from { opacity: 0; } to { opacity: 1; }`;
+
 const Container = styled.span<{ $gap: string; $inline: boolean }>`
   display: ${({ $inline }) => ($inline ? 'inline-flex' : 'flex')};
   flex-direction: ${({ $inline }) => ($inline ? 'row' : 'column')};
   gap: ${({ $gap }) => $gap};
   width: 100%;
   line-height: 1;
+  /* Fast loads finish before this shows, so the page doesn't flash grey. */
+  animation: ${appear} 160ms linear 120ms backwards;
 
   .react-loading-skeleton {
     --pseudo-element-display: block;
@@ -157,12 +161,10 @@ export function Skeleton({
    */
   const base =
     baseColor ??
-    (theme.mode === 'dark' ? theme.color.muted : theme.color.border);
+    theme.color.sage;
   const highlight =
     highlightColor ??
-    (theme.mode === 'dark'
-      ? `color-mix(in srgb, ${theme.color.muted} 76%, ${theme.color.mutedForeground})`
-      : `color-mix(in srgb, ${theme.color.card} 70%, ${theme.color.border})`);
+    `color-mix(in srgb, ${theme.color.sage} 55%, ${theme.color.card})`;
 
   const isCircle = shape === 'circle';
   const resolvedWidth = isCircle ? (width ?? height ?? 32) : width;

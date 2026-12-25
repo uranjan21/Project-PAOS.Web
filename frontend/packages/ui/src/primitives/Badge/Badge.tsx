@@ -21,34 +21,36 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   dot?: boolean;
 }
 
+/* Phone pills: sage/sageText = good, goldSoft/warningText = warning; others a soft tint. */
+const tint = (c: string, pct = 14) => `color-mix(in srgb, ${c} ${pct}%, transparent)`;
 const toneStyles = (outline: boolean) => ({
   neutral: css`
     background: ${({ theme }) => (outline ? 'transparent' : theme.color.muted)};
     color: ${({ theme }) => theme.color.mutedForeground};
   `,
   primary: css`
-    background: ${({ theme }) => (outline ? 'transparent' : theme.color.primary + '15')};
-    color: ${({ theme }) => theme.color.primary};
+    background: ${({ theme }) => (outline ? 'transparent' : theme.color.sage)};
+    color: ${({ theme }) => theme.color.sageText};
   `,
   success: css`
-    background: ${({ theme }) => (outline ? 'transparent' : theme.color.success + '15')};
-    color: ${({ theme }) => theme.color.success};
+    background: ${({ theme }) => (outline ? 'transparent' : theme.color.sage)};
+    color: ${({ theme }) => theme.color.sageText};
   `,
   warning: css`
-    background: ${({ theme }) => (outline ? 'transparent' : theme.color.warning + '20')};
-    color: ${({ theme }) => theme.color.warning};
+    background: ${({ theme }) => (outline ? 'transparent' : theme.color.goldSoft)};
+    color: ${({ theme }) => theme.color.warningText};
   `,
   destructive: css`
-    background: ${({ theme }) => (outline ? 'transparent' : theme.color.destructive + '12')};
+    background: ${({ theme }) => (outline ? 'transparent' : tint(theme.color.destructive))};
     color: ${({ theme }) => theme.color.destructive};
   `,
   info: css`
-    background: ${({ theme }) => (outline ? 'transparent' : theme.color.info + '12')};
+    background: ${({ theme }) => (outline ? 'transparent' : tint(theme.color.info))};
     color: ${({ theme }) => theme.color.info};
   `,
   accent: css`
-    background: ${({ theme }) => (outline ? 'transparent' : theme.color.accent + '20')};
-    color: ${({ theme }) => theme.color.accent};
+    background: ${({ theme }) => (outline ? 'transparent' : theme.color.goldSoft)};
+    color: ${({ theme }) => theme.color.accentText};
   `,
 });
 
@@ -57,14 +59,14 @@ const StyledBadge = styled.span<{ $tone: BadgeTone; $size: BadgeSize; $outline: 
   align-items: center;
   gap: ${({ theme }) => theme.spacing[1]};
   font-family: ${({ theme }) => theme.typography.fontFamily.sans};
-  font-weight: ${({ theme }) => theme.typography.fontWeight.medium};
+  font-weight: ${({ theme }) => theme.typography.fontWeight.semibold};
   line-height: 1;
   /* radii.xs (6px), not radii.md (14px): a badge is 20–24px tall, so 14px was
      past the pill threshold. And no shadow — a badge is a label on a surface,
      not a surface of its own. The clay/claySunken aliases it used are legacy
      names mapping to elevation[2]/[1]. */
-  border-radius: ${({ theme }) => theme.radii.xs};
-  border: none;
+  border-radius: ${({ theme }) => theme.radii.pill};
+  border: ${({ $outline, theme }) => ($outline ? `1px solid ${theme.color.border}` : 'none')};
   box-shadow: none;
   white-space: nowrap;
   user-select: none;

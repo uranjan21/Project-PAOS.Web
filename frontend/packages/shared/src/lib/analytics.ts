@@ -42,6 +42,13 @@ export function initAnalytics(): void {
       capture_pageview: true,
       autocapture: false,        // explicit events only — no accidental DOM capture of financial fields
       persistence: 'localStorage',
+      // Email and Google links carry a sign-in token after the #: never send that part of an address.
+      before_send: (event) => {
+        for (const set of [event?.properties, event?.$set, event?.$set_once]) {
+          for (const k in set) if (typeof set[k] === 'string' && /^https?:/.test(set[k])) set[k] = set[k].split('#')[0]
+        }
+        return event
+      },
     })
     posthogReady = true
   }

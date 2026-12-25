@@ -29,7 +29,6 @@ const CardWrapper = styled.div`
   background: ${({ theme }) => theme.color.card};
   border: 1px solid ${({ theme }) => theme.color.border};
   border-radius: ${({ theme }) => theme.radii.md};
-  box-shadow: ${({ theme }) => theme.elevation[1]};
   position: relative;
 `
 

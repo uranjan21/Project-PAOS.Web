@@ -25,6 +25,8 @@ context:
 
 Skills live beside the code they serve — e.g. `frontend/.claude/skills/`.
 
+**Every UI change follows the nine interaction rules in `frontend/CLAUDE.md`** ("Interaction rules", set by the owner 2026-12-22).
+
 **Read the matching sub-file before writing code on that side.** Do not
 duplicate its rules back into this file; add them where they belong.
 

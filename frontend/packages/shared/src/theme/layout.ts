@@ -19,11 +19,8 @@
  */
 
 /** Left navigation sidebar — expanded and collapsed widths */
-export const SIDEBAR_NAV_WIDTH = '228px'            // 19 × 12pt
+export const SIDEBAR_NAV_WIDTH = '252px'            // 21 × 12pt: room for a label and its live badge
 export const SIDEBAR_NAV_COLLAPSED_WIDTH = '60px'   // 5 × 12pt
-
-/** Workspace layout secondary rail (WorkspaceLayout) */
-export const SIDEBAR_WIDTH = '288px'        // 24 × 12pt
 
 /** Settings page side-rail width */
 export const SETTINGS_RAIL_WIDTH = '264px'  // 22 × 12pt

@@ -4,13 +4,38 @@ export function cn(...inputs: ClassValue[]) {
   return clsx(inputs)
 }
 
-/** Pull a human-readable message out of a FastAPI error response. */
+/** Supabase sign-in errors, by code, in plain words. */
+const AUTH_ERRORS: Record<string, string> = {
+  invalid_credentials: 'Wrong email or password.',
+  email_not_confirmed: 'Confirm your email first: open the link we sent you. To get a new link, create the account again with the same email.',
+  user_already_exists: 'An account with this email already exists. Sign in instead.',
+  email_exists: 'An account with this email already exists. Sign in instead.',
+  email_address_invalid: 'That email address isn’t valid.',
+  weak_password: 'That password is too easy to guess. Choose a longer or less common one.',
+  same_password: 'The new password must differ from the current one.',
+  over_request_rate_limit: 'Too many tries. Wait a few minutes, then try again.',
+  over_email_send_rate_limit: 'Too many emails sent. Wait a few minutes, then try again.',
+  signup_disabled: 'New accounts are closed at the moment.',
+}
+
+/** Pull a human-readable message out of a failed request (Supabase sign-in, or a FastAPI response). */
 export function errorMessage(err: any, fallback: string): string {
+  if (AUTH_ERRORS[err?.code]) return AUTH_ERRORS[err.code]
+  if (isUnreachable(err)) return UNREACHABLE
   const detail = err?.response?.data?.detail
   if (typeof detail === 'string') return detail
   if (Array.isArray(detail) && detail[0]?.msg) return detail[0].msg
   return fallback
 }
+
+const UNREACHABLE = 'PAOS couldn’t reach the server. Check your connection and try again.'
+/** Browsers word a lost connection differently: Chrome, Firefox and Safari in that order. */
+const isUnreachable = (e: { name?: string; message?: string } | null | undefined) =>
+  e?.name === 'AuthRetryableFetchError' || /failed to fetch|networkerror|load failed/i.test(e?.message ?? '')
+
+/** What to tell the user when loading or saving failed. */
+export const errorText = (e: unknown, fallback = 'Something went wrong') =>
+  isUnreachable(e as Error) ? UNREACHABLE : (e as { message?: string } | null)?.message || fallback
 
 export function formatCurrency(amount: number | null | undefined, currency = '₹'): string {
   if (amount == null) return '—'

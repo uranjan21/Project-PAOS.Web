@@ -2,15 +2,14 @@
 > history, backlog) lives in the repo-root `CLAUDE.md`, which always loads too.
 > Backend rules: `backend/CLAUDE.md`.
 
-# Frontend — Control Tower
+# Frontend — PAOS
 
 The frontend is a **pnpm-workspace monorepo** rooted at `frontend/` (moved here
 from the repo root on 2026-07-28; it became a monorepo on 2026-07-20).
 
 Each life domain is its own app package (`apps/finance`, `apps/health`,
 `apps/career` — **Business and Content were deleted 2026-07-21**, their tables
-deliberately kept; see `packages/shared/src/config/domains.ts` for ACTIVE vs
-RETIRED domain keys). `apps/shell` is the central app that owns the router,
+deliberately kept). `apps/shell` is the central app that owns the router,
 AppShell navigation (Sidebar/TopBar/BottomNav) and all cross-domain surfaces.
 `packages/shared` (`@ct/shared`) holds api/stores/hooks/lib/theme/types + shared
 components. `packages/ui` is `@ledgr/ui`.
@@ -37,11 +36,10 @@ frontend/                      # pnpm workspace root (package.json = ALL third-p
 │   │   │   ├── components/
 │   │   │   │   ├── layout/    # AppShell, Sidebar, TopBar, BottomNav (all navigation/menus)
 │   │   │   │   ├── dashboard/ # Dashboard card components
-│   │   │   │   └── assistant/, onboarding/, CommandPalette, NotificationBell…
-│   │   │   ├── features/agents/
-│   │   │   └── pages/         # Dashboard, Chat, Agents, Goals, workspace/, settings/, guide/, legal/, landing…
+│   │   │   │   └── onboarding/, commandPalette/, CommandPalette…
+│   │   │   └── pages/         # PaosHomePage, SettingsPage, auth, settings/, legal/, landing…
 │   │   ├── index.html · public/ · vite.config.ts (workspace aliases) · Dockerfile
-│   ├── finance/               # @ct/finance — src/pages (FinancePage, FinanceSettingsPage) + src/components
+│   ├── finance/               # @ct/finance — src/pages (FinancePage, WorkspacePage) + src/paos (phone-parity pages)
 │   ├── health/                # @ct/health — same shape
 │   ├── career/                # @ct/career — same shape
 │   ├── business/              # @ct/business — same shape
@@ -56,7 +54,7 @@ frontend/                      # pnpm workspace root (package.json = ALL third-p
 │           ├── hooks/ · lib/ · types/ · styled.d.ts
 │           ├── theme/         # ctTheme.ts + layout.ts — all design tokens
 │           └── components/    # ui/ (AreaTabs…), layout/ (AreaSettingsPage, PageLayout, PageDivider),
-│                              # lumina/, widgets/, workspace/, UpgradeWall, AiInsightCard, CareerRadar
+│                              # modules/ (ModuleGrid kit), layout/, forms/, ui/
 │
 ├── scripts/token-lint.mjs     # design-system drift ratchet
 ├── docs/                      # frontend-only docs (redesign plan, UI/UX audits)
@@ -132,6 +130,20 @@ calls `buildTheme()`.
 - **Forms**: plain controlled components + local state. (React Hook Form and Zod were listed here for a long time but had **zero import sites**; the packages were removed 2026-07-21. Reintroduce them deliberately if a form gets complex enough to need them.)
 - **React Query**: always set `staleTime` on queries that don't need to refetch on every render
 
+### Interaction rules (always, every page and component)
+
+The owner's nine UI/UX rules (2026-12-22); the phone app follows the same nine in `Project-PAOS/CLAUDE.md`. Check every UI change against all nine. The shared pieces live in `packages/ui/src/motion` and are exported from `@ledgr/ui`; never hand-roll a second version. Motion stays calm, runs once per action, uses `theme.motion`, and stops under `prefers-reduced-motion` (`GlobalStyles` handles CSS).
+
+1. **Pulse to confirm.** Something done pops once with a fading ring: `usePulse(on)` + the `pulse` mixin. `Check`, `Tick` (`apps/finance/src/paos`), the kit `Checkbox` and success toasts already have it. Never on first render, on undo, or as decoration.
+2. **Expand the same element.** Details open inside the card or row that owns them: `Reveal` + `RevealChevron`. Don't swap one block for another or open a dialog for a few extra lines.
+3. **Crossfade icons with blur.** A control whose icon changes uses `IconSwap id={state}`. Never a hard swap. A chevron or sort arrow turns instead.
+4. **Rubber-band past the edge.** A draggable panel uses `useDragAway`; other drags use `rubber()`. No hard stops, and no gap showing behind the panel. Pages keep the browser's own overscroll.
+5. **Reveal with masks.** Charts draw in once with the `wipeIn` (lines) or `wipeUp` (bars) mixin; opening content is unmasked by `Reveal`.
+6. **Stage the focus.** One thing leads at a time. `Popover` keeps its trigger lit and dims the page (more on a phone); `Sheet` and `Dialog` dim everything else. One primary button per view.
+7. **Fitts's law.** Targets are at least 44px on touch and forgiving with a mouse: the hit area may be larger than the drawing (`::before`), and a table's tick takes its whole cell. Choices open next to the control. Destructive actions stand apart.
+8. **Hick's law.** Show few choices, the likely one first, the rest folded away. `Select` adds a filter box from 9 options; don't build another picker for a long list.
+9. **Doherty threshold.** Something visible answers every press at once, and always within 400ms. Return the save promise from `onSubmit`, `onClick` or `onChange`: `Form`, `Button` and `Check` then block a second press and show progress (spinner only after 200ms). Ticks and counters change the cache first through `optimistic()` (`apps/finance/src/paos/optimistic.ts`) and go back with a message if the save fails. `Skeleton` waits 120ms so fast loads don't flash.
+
 ### UI/UX rules (always apply)
 
 - **Navigation**: `apps/shell/src/config/navigation.ts` is the single source of truth. Sidebar, BottomNav, CommandPalette, breadcrumb labels and the `g`-goto shortcuts all read from it — never hand-write a nav list in a component. The sidebar is a **two-level tree** (5 groups → 9 areas → 34 destinations) as of 2026-08-01; the old "top-level links only, no accordions" rule is retired, and per-page filter rails (`ModuleSidebar`) are gone with it.
@@ -140,7 +152,7 @@ calls `buildTheme()`.
 - **Card-header controls live on the module spec.** `action` (label) + `onAction` + `actionVariant` (`primary` | `ghost` | `link`) render a button; `actionNode` takes a ReactNode for controls a string cannot express (a `Select`, a week navigator) and renders BEFORE the button, so a header can have both. `actionNode` is the ONE slot in the spec language that takes elements — everything else stays data.
 - **Never render a control that writes nowhere.** If the design asks for a switch over something the backend does not store, use read-only `rows` instead. Reference: `AppearanceSection` and `SecurityModules`.
 - **Dialogs own destructive actions.** A `table`/`progress` row has no action column, so Edit opens on row click and Delete lives in the dialog footer.
-- **No area owns goals.** Goals and milestones are set in **Workspace** for every domain (2026-08-02). An area page must not carry a goals destination, a goal editor, or a "Planning" section. The one exception is its **Overview**, which shows read-only progress via `useDomainGoalsModule(domain)` from `@ct/shared/hooks` — append its return to the page's `ModuleSpec[]` (it returns `null` when the domain has no active goals). Health Settings' Body/Fitness/Nutrition inputs are **targets**, not goals, and stay.
+- **Goals live in Finance › Plan** (phone parity; the Workspace area was deleted 2026-12-21). No other area carries a goals destination or goal editor.
 - **A page gets a title block only when it has page-scoped controls** (revised 2026-08-02, later). A page with nothing page-scoped starts at its content, breadcrumbs only — that part of the canvas holds. But a page that owns a control (per-area Settings, the workspace domain filter, Career's "Log entry") renders a titled header block above its content, and the control lives there. `PageContent` does this automatically: it shows a `PageHeader` iff something has been portalled. Nothing to wire per page.
 - **`PageHeader` is a solid card and owns its own surface** (2026-08-03). Card background, hairline border, `elevation[1]`, `radii.md`, `spacing[5] spacing[6]` padding — icon chip (`radii.sm`, tinted by the `tone` prop) · title · meta line · actions right. The glass shell + domain radial wash that `PageContent` used to wrap it in are gone; the domain colour survives only as the chip tint. The meta line is the `subtitle` prop and sits UNDER the title, visible at every width (`PageIdentity.eyebrow` became `PageIdentity.subtitle` — the area name reads as meta, not as an uppercase eyebrow). Below `sm` the actions take their own row. Do not re-dress the header from a call site: change the component.
 - **Dashboard layout**: the canvas composition — greeting line · 4 KPI tiles · Today's Focus (7) beside Schedule (5) · 12-week activity heat, all through `ModuleGrid`. The old two-column shell with a 300px sticky calendar rail was removed 2026-08-02, along with BriefingCard / OverviewInsightCard / DiscoveriesFeed (files kept, unreferenced).
@@ -148,7 +160,7 @@ calls `buildTheme()`.
 - **Agents page**: dense table pattern — status, schedule, last-run, actions columns
 - **One card corner: `theme.radii.md`.** The page header, `Card`, `KpiCard`, `StatCard`, `ChartCard`, `InsightCard`, `DataTable` and every `ModuleGrid` tile all render at the same corner so a page reads as one material (unified 2026-08-03 — five of them were a step larger). `radii.lg`+ is for overlay chrome (popovers, menus, chat bubbles, dialogs), never a card or KPI. **Cite the token, not a pixel figure:** this line said "16px" long after the 2026-08-06 minimal-corners pass dropped the whole scale to 2/4/6/8/10/12, which makes `radii.md` **6px**. `packages/ui/src/theme/tokens.ts` is the only place a number is correct.
 - **No pill/capsule shapes anywhere** — buttons, inputs, toggles, badges, progress bars all use `theme.radii.sm`/`md` (flat, ~8–10px corners), never `9999px`/`theme.radii.full`. Exception: true circles (avatars, status dots, the `Switch` track/thumb) where the shape is structural, not a corner-rounding choice. When adding any new rounded element, reference a `theme.radii.*` token — never hardcode a radius value.
-- **Multi-option toggle/filter style (user-confirmed favorite, always use this for "All / Over / Near / On track"-style filters)**: `@ledgr/ui`'s `SegmentedControl` — light `theme.color.muted` track, white/card active segment with `theme.elevation[1]`, `theme.radii.md` corners (not pill-shaped). Do NOT use a `Select` dropdown for this pattern unless the option list is long (5+) or doesn't need every option visible at once — short status/range filters (≤4 options) should be `SegmentedControl`, not a dropdown.
+- **Multi-option toggle/filter style (user-confirmed favorite, always use this for "All / Over / Near / On track"-style filters)**: `@ledgr/ui`'s `SegmentedControl` — text tabs with one gold underline that slides to the active option (no track or filled segment). Do NOT use a `Select` dropdown for this pattern unless the option list is long (5+) or doesn't need every option visible at once — short status/range filters (≤4 options) should be `SegmentedControl`, not a dropdown.
 - **Nothing page-scoped goes in the TopBar.** The TopBar is permanent app chrome — breadcrumbs, search, assistant, theme, notifications, account. A page's own Settings link or filter dropdown does not belong in it. It briefly did (2026-08-02, when `PageHeader` was retired app-wide); reverted the same day on Utsav's call. `usePageHeaderActions()` is consumed by `PageContent` in `@ct/shared`, which renders `PageHeader` **inside the page's own content column** — title from the nav tree (published by `AppShell` through `PageIdentityProvider`, so no page hand-writes a section→label map), actions from the portal.
 - **The page header currently renders on NO page** (verified 2026-08-16). `PageContent` shows it only when something has been portalled, and **`HeaderActionPortal` has zero call sites** — the controls that used to justify it became nav destinations of their own (per-area Settings is a nav entry since 2026-08-03; see the comment in `apps/finance/src/pages/FinancePage.tsx`). `PageHeader` itself is rendered only by `PageLayout.tsx` and `AreaSettingsPage.tsx`, never imported by an app. So the mechanism is intact and unused: it is what you reach for if a genuinely page-scoped control appears, not a thing to go wire up because the docs describe it. Do not "restore" a header to a page on the strength of this section.
 - **Where controls live.** First choice is the header of the card that owns them — `Card`'s `action` prop, or the module spec's `action`/`actionNode`. Use `AreaToolbar` only for a multi-control row (search + filters + view switcher) and put it INSIDE the card, above the list. Reach for `HeaderActionPortal` only when the action is scoped to the whole page rather than one card (per-area Settings, Career's "Log entry", the workspace domain filter, AreaSettingsPage's Back). **A control never floats between the page top and a card** — a bare filter row above a card is the one placement that is always wrong. If it filters a card, it goes in that card's header; if it is page-scoped, it goes through the portal into the page header.
@@ -189,3 +201,6 @@ node scripts/token-lint.mjs      # design-token drift ratchet (--report / --upda
 
 The web Docker image builds with `frontend/` as its context:
 `docker build -f apps/shell/Dockerfile ./frontend` (from the repo root).
+
+
+> 2026-12-21: the web app is phone-parity only. Web-only features, the Workspace area and the FastAPI client were removed; data comes from Supabase (`packages/shared/src/lib/supabase.ts`) and the nav mirrors the phone (`apps/shell/src/config/navigation.ts`).

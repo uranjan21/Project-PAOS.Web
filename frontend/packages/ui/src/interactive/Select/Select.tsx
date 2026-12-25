@@ -75,7 +75,7 @@ const Trigger = styled.button<{ $size: SelectSize; $invalid: boolean; $fullWidth
   /* Matches Input exactly — a Select trigger is an input, and the two sit side
      by side in every toolbar. Flat card fill, hairline border, no sunken well,
      no blur, no coloured halo on focus. */
-  border-radius: ${({ theme }) => theme.radii.sm};
+  border-radius: ${({ theme }) => theme.radii.md};
   background: ${({ theme }) => theme.color.card};
   border: 1px solid ${({ theme, $invalid }) =>
     $invalid ? theme.color.destructive : theme.color.input};
@@ -146,6 +146,37 @@ const Surface = styled.div<{ $top: number; $left: number; $width: number }>`
   outline: none;
 `;
 
+/** Past this many options you type to narrow instead of reading them all (Hick's law). */
+const FILTER_FROM = 9;
+
+const Filter = styled.input`
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: ${({ theme }) => theme.spacing[1]};
+  padding: ${({ theme }) => `${theme.spacing[2]} ${theme.spacing[3]}`};
+  font-family: ${({ theme }) => theme.typography.fontFamily.sans};
+  font-size: ${({ theme }) => theme.typography.fontSize.base};
+  color: ${({ theme }) => theme.color.foreground};
+  background: ${({ theme }) => theme.color.sheet};
+  border: 1px solid ${({ theme }) => theme.color.input};
+  border-radius: ${({ theme }) => theme.radii.sm};
+  outline: none;
+  &:focus-visible { border-color: ${({ theme }) => theme.color.ring}; }
+  &::placeholder { color: ${({ theme }) => theme.color.mutedForeground}; }
+  /* The browser's own blue cross ignores the theme. */
+  &::-webkit-search-cancel-button { display: none; }
+`;
+
+const NoMatch = styled.div`
+  padding: ${({ theme }) => `${theme.spacing[2]} ${theme.spacing[3]}`};
+  font-size: ${({ theme }) => theme.typography.fontSize.base};
+  color: ${({ theme }) => theme.color.mutedForeground};
+`;
+
 const Item = styled.button<{ $selected: boolean; $disabled: boolean }>`
   display: flex;
   align-items: center;
@@ -209,6 +240,11 @@ export function Select({
   // start off-screen so no flash before positioning effect runs
   const [pos, setPos] = useState<{ top: number; left: number; width: number }>({ top: -9999, left: -9999, width: 0 });
   const listboxId = useId();
+  const [find, setFind] = useState('');
+  const [height, setHeight] = useState<number>();
+  const filters = (options?.length ?? 0) >= FILTER_FROM;
+  const needle = find.trim().toLowerCase();
+  const shown = needle ? options?.filter(o => String(o.label).toLowerCase().includes(needle)) : options;
 
   // Resolve selected option from prop options
   const selectedOption = useMemo(
@@ -232,11 +268,11 @@ export function Select({
       : rect.bottom + 4;          // default: below trigger
 
     setPos({ top, left: rect.left, width: rect.width });
-  }, [open]); // only re-run when open changes
+  }, [open, options?.length]); // again when options arrive late, so the longer list still fits
 
   // reset pos when closed so next open starts off-screen
   useLayoutEffect(() => {
-    if (!open) setPos({ top: -9999, left: -9999, width: 0 });
+    if (!open) { setPos({ top: -9999, left: -9999, width: 0 }); setFind(''); setHeight(undefined); }
   }, [open]);
 
   useOnClickOutside(surfaceRef, (e) => {
@@ -252,6 +288,9 @@ export function Select({
     if (!el) return;
     const handleKey = (e: KeyboardEvent) => {
       const items = Array.from(el.querySelectorAll<HTMLButtonElement>('[role="option"]:not([disabled])'));
+      const typing = e.target instanceof HTMLInputElement;
+      if (typing && e.key === 'Enter') { e.preventDefault(); items[0]?.click(); return; }
+      if (typing && e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Tab') return;
       if (!items.length) return;
       const i = items.indexOf(document.activeElement as HTMLButtonElement);
       if (e.key === 'ArrowDown') {
@@ -282,9 +321,12 @@ export function Select({
     // Focus the selected option, or the first
     const selected = el.querySelector<HTMLButtonElement>('[role="option"][data-selected="true"]');
     const first = el.querySelector<HTMLButtonElement>('[role="option"]:not([disabled])');
-    (selected ?? first)?.focus();
+    const box = el.querySelector<HTMLInputElement>('input[type="search"]');
+    // A keyboard gets the filter box; on touch it would pop the on-screen keyboard over the list.
+    if (box && !window.matchMedia?.('(pointer: coarse)').matches) { selected?.scrollIntoView({ block: 'nearest' }); box.focus(); }
+    else (selected ?? first)?.focus();
     return () => el.removeEventListener('keydown', handleKey);
-  }, [open]);
+  }, [open, filters]);
 
   const handleTriggerKey = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
@@ -341,9 +383,18 @@ export function Select({
             $top={pos.top}
             $left={pos.left}
             $width={pos.width}
+            style={filters ? { height } : undefined}
           >
-            {options
-              ? options.map(opt => (
+            {filters && (
+              <Filter type="search" value={find} onChange={(e) => {
+                // Keeps its height while the list narrows, so it doesn't jump around the control.
+                setHeight((h) => h ?? surfaceRef.current?.offsetHeight);
+                setFind(e.target.value);
+              }} placeholder="Type to filter" aria-label="Filter options" />
+            )}
+            {filters && shown?.length === 0 && <NoMatch>No match</NoMatch>}
+            {shown
+              ? shown.map(opt => (
                   <SelectItem key={opt.value} value={opt.value} disabled={opt.disabled}>
                     {opt.icon}
                     <span>{opt.label}</span>

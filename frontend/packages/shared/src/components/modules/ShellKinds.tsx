@@ -1,6 +1,6 @@
 /**
  * The fourteen module kinds that render inside the standard card shell.
- * Ported from the modular page renderer in `Control Tower Redesign.dc.html`.
+ * Ported from the modular page renderer in `PAOS Redesign.dc.html`.
  */
 import styled, { css, useTheme } from 'styled-components'
 import { Check, ChevronDown } from 'lucide-react'

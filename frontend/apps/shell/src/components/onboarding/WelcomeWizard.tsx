@@ -1,181 +1,249 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import styled from 'styled-components'
-import { motion, AnimatePresence } from 'framer-motion'
-import { Button } from '@ledgr/ui'
-import { Rocket, Shield, TrendingUp, CheckCircle, ChevronRight, X } from 'lucide-react'
+import { motion } from 'framer-motion'
+import { toast } from 'sonner'
+import { Button, ButterflyMark, focusRing } from '@ledgr/ui'
+import { TrendingUp, HeartPulse, Briefcase, CalendarCheck, Settings } from '@ct/shared/icons'
+import { Check, X } from 'lucide-react'
 import { useAuthStore } from '@ct/shared/stores/authStore'
+import { ALL_AREAS, loadShared, saveShared, type SharedArea } from '@ct/shared/lib/sharedSettings'
+
+/* First run, as on the phone (mobile/src/core/areas/AreaPicker.tsx): a welcome, then "What do you
+ * want to track?" with every area ticked. Continue saves `areas.enabled` (shared with the phone). */
+
+const AREA_META: Record<SharedArea, { label: string; blurb: string; icon: typeof TrendingUp }> = {
+  money: { label: 'Finance', blurb: 'Spending, budgets, accounts, bills', icon: TrendingUp },
+  health: { label: 'Health & Body', blurb: 'Habits, workouts, diet, body', icon: HeartPulse },
+  career: { label: 'Career & Learnings', blurb: 'Roles, pay, skills, learning, resume', icon: Briefcase },
+  planner: { label: 'Workspace', blurb: 'Goals, projects, tasks and reminders', icon: CalendarCheck },
+}
 
 const Overlay = styled(motion.div)`
   position: fixed;
   inset: 0;
-  /* Was a hardcoded rgba(12,10,9,0.8) — the stone palette's overlay value
-     frozen in place, so every other palette's wizard scrim was wrong. */
   background: ${({ theme }) => theme.color.overlay};
-  backdrop-filter: ${({ theme }) => theme.glass.thin};
-  -webkit-backdrop-filter: ${({ theme }) => theme.glass.thin};
   z-index: ${({ theme }) => theme.zIndex.overlay};
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 2rem;
+  padding: ${({ theme }) => theme.spacing[4]};
 `
 
 const WizardCard = styled(motion.div)`
-  background: ${({ theme }) => theme.color.card};
+  background: ${({ theme }) => theme.color.background};
   border: 1px solid ${({ theme }) => theme.color.border};
   border-radius: ${({ theme }) => theme.radii.xl};
   width: 100%;
-  max-width: 600px;
-  box-shadow: ${({ theme }) => theme.elevation[4]};
-  overflow: hidden;
+  max-width: 480px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
   position: relative;
-`
-
-const StepIndicator = styled.div`
-  display: flex;
-  gap: ${({ theme }) => `${theme.spacing[2]}`};
-  padding: 2rem 2rem 0;
-  justify-content: center;
-`
-
-const Dot = styled.div<{ $active: boolean; $completed: boolean }>`
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: ${({ theme, $active, $completed }) => 
-    $active ? theme.color.accent : 
-    $completed ? theme.color.primary : 
-    theme.color.muted};
-  transition: all 0.3s;
-`
-
-const ContentArea = styled.div`
-  padding: 2rem;
-  min-height: 300px;
-  display: flex;
-  flex-direction: column;
-  text-align: center;
-`
-
-const Title = styled.h2`
-  font-family: ${({ theme }) => theme.typography.fontFamily.sans};
-  font-size: 2rem;
-  margin-bottom: 1rem;
-`
-
-const Desc = styled.p`
-  color: ${({ theme }) => theme.color.mutedForeground};
-  line-height: 1.6;
-  margin-bottom: 2rem;
-`
-
-const Footer = styled.div`
-  padding: 1.5rem 2rem;
-  border-top: 1px solid ${({ theme }) => theme.color.border};
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: ${({ theme }) => theme.color.muted}33;
+  padding: ${({ theme }) => theme.spacing[8]} ${({ theme }) => theme.spacing[6]} ${({ theme }) => theme.spacing[6]};
+  box-sizing: border-box;
 `
 
 const CloseBtn = styled.button`
   position: absolute;
-  top: 1rem;
-  right: 1rem;
+  top: ${({ theme }) => theme.spacing[3]};
+  right: ${({ theme }) => theme.spacing[3]};
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: none;
   border: none;
-  color: ${({ theme }) => theme.color.mutedForeground};
   cursor: pointer;
-  padding: ${({ theme }) => `${theme.spacing[2]}`};
-  border-radius: 50%;
-  transition: background 0.2s;
-
-  &:hover {
-    background: ${({ theme }) => theme.color.muted};
-    color: ${({ theme }) => theme.color.foreground};
-  }
+  color: ${({ theme }) => theme.color.mutedForeground};
+  &:hover { background: ${({ theme }) => theme.color.sage}; }
+  ${focusRing}
 `
 
+const Eyebrow = styled.p`
+  margin: 0 0 ${({ theme }) => theme.spacing[1.5]};
+  font-size: ${({ theme }) => theme.typography.fontSize.sm};
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: ${({ theme }) => theme.color.sageText};
+`
 
-const STEPS = [
-  { id: 'welcome', title: 'Welcome to Control Tower', icon: Rocket, desc: 'Your personal AI-powered operating system for money, health and career. Let’s get you set up in less than a minute.' },
-  { id: 'domains', title: 'Three Core Areas', icon: Shield, desc: 'Control Tower unifies Finance, Health and Career into one dashboard, with a shared Plan for goals, projects and tasks.' },
-  { id: 'action', title: 'Take Action', icon: TrendingUp, desc: 'Ready to take control? Start by taking one high-value action right now.' },
-  { id: 'finish', title: 'You\'re All Set', icon: CheckCircle, desc: 'Your personalized dashboard is ready. Dive in and start orchestrating your life.' }
-]
+const Title = styled.h2`
+  margin: 0 0 ${({ theme }) => theme.spacing[2]};
+  font-size: ${({ theme }) => theme.typography.fontSize['2xl']};
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+`
+
+const Desc = styled.p`
+  margin: 0 0 ${({ theme }) => theme.spacing[5]};
+  line-height: 1.55;
+  color: ${({ theme }) => theme.color.mutedForeground};
+`
+
+const Hero = styled.div`
+  border-radius: ${({ theme }) => theme.radii.xl};
+  background: ${({ theme }) => theme.gradient.hero};
+  color: ${({ theme }) => theme.color.heroForeground};
+  padding: ${({ theme }) => theme.spacing[6]};
+  margin-bottom: ${({ theme }) => theme.spacing[5]};
+  display: flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.spacing[4]};
+`
+
+const List = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: ${({ theme }) => theme.spacing[2.5]};
+  margin-bottom: ${({ theme }) => theme.spacing[4]};
+`
+
+const Row = styled.button<{ $on: boolean }>`
+  display: flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.spacing[3]};
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  padding: ${({ theme }) => theme.spacing[3.5]};
+  border-radius: ${({ theme }) => theme.radii.lg};
+  background: ${({ theme }) => theme.color.card};
+  border: ${({ $on }) => ($on ? '1.75px' : '1px')} solid ${({ theme, $on }) => ($on ? theme.color.sageText : theme.color.border)};
+  ${focusRing}
+`
+
+const Tile = styled.span`
+  width: 38px;
+  height: 38px;
+  border-radius: ${({ theme }) => theme.radii.md};
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: ${({ theme }) => theme.color.sage};
+  color: ${({ theme }) => theme.color.sageText};
+`
+
+const RowText = styled.span`
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  strong { font-weight: 600; }
+  small { color: ${({ theme }) => theme.color.mutedForeground}; font-size: ${({ theme }) => theme.typography.fontSize.sm}; }
+`
+
+const Box = styled.span<{ $on: boolean }>`
+  width: 22px;
+  height: 22px;
+  border-radius: ${({ theme }) => theme.radii.xs};
+  border: 1.75px solid ${({ theme, $on }) => ($on ? theme.color.sageText : theme.color.input)};
+  background: ${({ theme, $on }) => ($on ? theme.color.sageText : 'transparent')};
+  color: ${({ theme }) => theme.color.card};
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+`
+
+const Note = styled.p`
+  display: flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.spacing[2]};
+  margin: 0 0 ${({ theme }) => theme.spacing[5]};
+  font-size: ${({ theme }) => theme.typography.fontSize.sm};
+  color: ${({ theme }) => theme.color.mutedForeground};
+  svg { color: ${({ theme }) => theme.color.sageText}; flex-shrink: 0; }
+`
 
 export function WelcomeWizard({ onComplete }: { onComplete: () => void }) {
-  const [step, setStep] = useState(0)
+  const [step, setStep] = useState<'welcome' | 'areas'>('welcome')
+  const [areas, setAreas] = useState<SharedArea[]>([...ALL_AREAS])
+  const [busy, setBusy] = useState(false)
+  const qc = useQueryClient()
   const user = useAuthStore(s => s.user)
-  
-  const handleNext = () => {
-    if (step < STEPS.length - 1) {
-      setStep(s => s + 1)
-    } else {
-      finishOnboarding()
-    }
-  }
+  const first = user?.name?.split(' ')[0]
 
-  const finishOnboarding = async () => {
-    // Optionally call an API to mark onboarding as complete
-    // await api.post('/auth/me', { onboarded: true })
+  // Someone who already picked areas, on the phone or another browser, must not have them reset from here.
+  const shared = useQuery({ queryKey: ['shared-settings'], queryFn: loadShared, meta: { inlineError: true } })
+  const chosen = shared.data?.['areas.enabled'] !== undefined
+  useEffect(() => { if (chosen) onComplete() }, [chosen, onComplete])
+
+  const toggle = (a: SharedArea) =>
+    setAreas(list => {
+      if (list.includes(a)) return list.length > 1 ? list.filter(x => x !== a) : list // keep at least one
+      return ALL_AREAS.filter(x => x === a || list.includes(x))
+    })
+
+  const finish = async () => {
+    setBusy(true)
+    try { await saveShared('areas.enabled', areas); await qc.invalidateQueries({ queryKey: ['shared-settings'] }) } catch { toast.error('Your areas weren’t saved. Choose them again in Settings → Areas.') }
     onComplete()
   }
 
-  const currentStep = STEPS[step]
-  const Icon = currentStep.icon
+  if (shared.isLoading || chosen) return null
 
   return (
-    <AnimatePresence>
-      <Overlay
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
+    <Overlay initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <WizardCard
+        role="dialog"
+        aria-modal="true"
+        aria-label="Welcome to PAOS"
+        initial={{ y: 24, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
       >
-        <WizardCard
-          initial={{ y: 50, opacity: 0, scale: 0.95 }}
-          animate={{ y: 0, opacity: 1, scale: 1 }}
-          transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-        >
-          <CloseBtn onClick={onComplete}><X size={20} /></CloseBtn>
-          
-          <StepIndicator>
-            {STEPS.map((s, i) => (
-              <Dot key={s.id} $active={i === step} $completed={i < step} />
-            ))}
-          </StepIndicator>
+        <CloseBtn onClick={onComplete} aria-label="Skip setup"><X size={18} /></CloseBtn>
 
-          <ContentArea>
-            <motion.div
-              key={step}
-              initial={{ x: 20, opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              exit={{ x: -20, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.5rem', color: 'var(--accent)' }}>
-                <Icon size={48} />
+        {step === 'welcome' ? (
+          <>
+            <Hero>
+              <ButterflyMark size={56} colors={{ upper: '#e6ac3f', lower: '#b9d6b0', body: '#ffffff' }} />
+              <div>
+                <Eyebrow style={{ color: 'inherit', opacity: 0.8 }}>Welcome to PAOS</Eyebrow>
+                <Title style={{ margin: 0 }}>{first ? `Hi, ${first}` : 'Hi there'}</Title>
               </div>
-              <Title>{currentStep.id === 'welcome' ? `Welcome, ${user?.name?.split(' ')[0] || 'there'}` : currentStep.title}</Title>
-              <Desc>{currentStep.desc}</Desc>
-
-              {currentStep.id === 'action' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxWidth: 300, margin: '0 auto' }}>
-                  <Button variant="outline" onClick={() => { onComplete(); window.location.href = '/app/finance' }}>Log your first expense</Button>
-                  <Button variant="outline" onClick={() => { onComplete(); window.location.href = '/app/agents' }}>Create your first Agent</Button>
-                </div>
-              )}
-            </motion.div>
-          </ContentArea>
-
-          <Footer>
-            <Button variant="ghost" onClick={onComplete}>Skip for now</Button>
-            <Button variant="primary" onClick={handleNext}>
-              {step === STEPS.length - 1 ? 'Go to Dashboard' : 'Continue'} <ChevronRight size={16} style={{ marginLeft: 8 }} />
-            </Button>
-          </Footer>
-        </WizardCard>
-      </Overlay>
-    </AnimatePresence>
+            </Hero>
+            <Desc>
+              Your personal life operating system: Finance, Health &amp; Body, Career &amp; Learnings and Workspace.
+              Choose the areas you want and you are set.
+            </Desc>
+            <Button variant="primary" size="lg" fullWidth onClick={() => setStep('areas')}>Continue</Button>
+          </>
+        ) : (
+          <>
+            <Eyebrow>Welcome to PAOS</Eyebrow>
+            <Title>What do you want to track?</Title>
+            <Desc>Pick the areas you’ll use. Home, search and reminders show only these.</Desc>
+            <List>
+              {ALL_AREAS.map(a => {
+                const m = AREA_META[a]
+                const on = areas.includes(a)
+                const locked = on && areas.length === 1
+                return (
+                  <Row key={a} type="button" role="checkbox" aria-checked={on} $on={on} onClick={() => toggle(a)}>
+                    <Tile><m.icon size={18} /></Tile>
+                    <RowText>
+                      <strong>{m.label}</strong>
+                      <small>{locked ? 'Keep at least one area' : m.blurb}</small>
+                    </RowText>
+                    <Box $on={on}>{on && <Check size={14} strokeWidth={3} />}</Box>
+                  </Row>
+                )
+              })}
+            </List>
+            <Note><Settings size={15} />You can change this later in Settings › Areas.</Note>
+            <Button variant="primary" size="lg" fullWidth disabled={busy} onClick={finish}>Continue</Button>
+          </>
+        )}
+      </WizardCard>
+    </Overlay>
   )
 }

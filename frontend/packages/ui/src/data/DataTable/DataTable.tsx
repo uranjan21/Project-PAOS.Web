@@ -49,7 +49,7 @@ export interface DataTableProps<Row> {
 const Wrap = styled.div`
   background: ${({ theme }) => theme.color.card};
   border: 1px solid ${({ theme }) => theme.color.border};
-  border-radius: ${({ theme }) => theme.radii.md};
+  border-radius: ${({ theme }) => theme.radii.lg};
   overflow: hidden;
 `;
 
@@ -67,7 +67,7 @@ const Table = styled.table`
 
 const Th = styled.th<{ $align?: 'left' | 'center' | 'right'; $sticky: boolean; $hideBelow?: 'sm' | 'md' | 'lg' }>`
   text-align: ${({ $align }) => $align ?? 'left'};
-  background: ${({ theme }) => theme.color.muted};
+  background: ${({ theme }) => theme.color.card};
   color: ${({ theme }) => theme.color.mutedForeground};
   font-weight: ${({ theme }) => theme.typography.fontWeight.semibold};
   font-size: ${({ theme }) => theme.typography.fontSize.xs};
@@ -105,7 +105,7 @@ const Tr = styled.tr<{ $interactive: boolean }>`
   cursor: ${({ $interactive }) => ($interactive ? 'pointer' : 'default')};
   transition: background-color ${({ theme }) => theme.motion.duration.fast} ${({ theme }) => theme.motion.easing.standard};
   &:hover {
-    background: ${({ theme, $interactive }) => ($interactive ? theme.color.muted + '60' : 'transparent')};
+    background: ${({ theme, $interactive }) => ($interactive ? theme.color.sage : 'transparent')};
   }
   &:focus-visible {
     outline: 2px solid ${({ theme }) => theme.color.ring};

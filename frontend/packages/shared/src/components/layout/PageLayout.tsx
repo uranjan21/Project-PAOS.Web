@@ -99,8 +99,7 @@ export function PageIdentityProvider({
 /**
  * The page's own header block, 2026-08-02 (later).
  *
- * Page-scoped controls — a per-area Settings link, the workspace domain filter,
- * Career's "Log entry" — used to be portalled into the global TopBar, which put
+ * Page-scoped controls — a per-area Settings link, a domain filter — used to be portalled into the global TopBar, which put
  * one page's controls into the app's permanent chrome. They render here instead:
  * a titled header at the top of the page's own content column.
  *

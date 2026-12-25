@@ -5,6 +5,8 @@ import path from 'path'
 export default defineConfig({
   plugins: [react()],
   resolve: {
+    // packages/ui has its own node_modules; keep one React and one styled-components in the bundle.
+    dedupe: ['react', 'react-dom', 'styled-components'],
     // Workspace packages are consumed straight from source — the shell compiles
     // everything into one SPA, so each alias points at the package's src/.
     alias: {

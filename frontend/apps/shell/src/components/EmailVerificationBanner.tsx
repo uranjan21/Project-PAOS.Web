@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import styled from 'styled-components'
-import { api } from '@ct/shared/api/client'
+import { supabase } from '@ct/shared/lib/supabase'
+import { errorMessage } from '@ct/shared/lib/utils'
 
 const Banner = styled.div`
   display: flex;
@@ -8,8 +9,8 @@ const Banner = styled.div`
   justify-content: space-between;
   gap: ${({ theme }) => `${theme.spacing[3]}`};
   padding: ${({ theme }) => `${theme.spacing[2.5]} ${theme.spacing[5]}`};
-  background: ${({ theme }) => `color-mix(in srgb, ${theme.color.warning} 12%, transparent)`};
-  border-bottom: 1px solid ${({ theme }) => `color-mix(in srgb, ${theme.color.warning} 30%, transparent)`};
+  background: ${({ theme }) => theme.color.goldSoft};
+  border-bottom: 1px solid ${({ theme }) => theme.color.border};
   font-size: ${({ theme }) => theme.typography.fontSize.sm};
   color: ${({ theme }) => theme.color.foreground};
   flex-wrap: wrap;
@@ -24,15 +25,15 @@ const Actions = styled.div`
 
 const ResendBtn = styled.button`
   background: none;
-  border: 1px solid var(--color-border, rgba(0,0,0,0.12));
-  border-radius: ${({ theme }) => theme.radii.sm};
+  border: 1px solid ${({ theme }) => theme.color.input};
+  border-radius: ${({ theme }) => theme.radii.full};
   padding: ${({ theme }) => `${theme.spacing[1]} ${theme.spacing[3]}`};
   font-size: ${({ theme }) => theme.typography.fontSize.sm};
   font-weight: 500;
   cursor: pointer;
-  color: var(--color-text);
+  color: ${({ theme }) => theme.color.foreground};
   transition: background 120ms;
-  &:hover { background: var(--color-surface-raised, rgba(0,0,0,0.04)); }
+  &:hover { background: ${({ theme }) => theme.color.card}; }
   &:disabled { opacity: 0.5; cursor: default; }
 `
 
@@ -43,8 +44,8 @@ const DismissBtn = styled.button`
   font-size: ${({ theme }) => theme.typography.fontSize.lg};
   line-height: 1;
   cursor: pointer;
-  color: var(--color-muted);
-  &:hover { color: var(--color-text); }
+  color: ${({ theme }) => theme.color.mutedForeground};
+  &:hover { color: ${({ theme }) => theme.color.foreground}; }
 `
 
 interface Props {
@@ -55,16 +56,19 @@ export function EmailVerificationBanner({ email }: Props) {
   const [dismissed, setDismissed] = useState(false)
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
+  const [error, setError] = useState('')
 
   if (dismissed) return null
 
   const handleResend = async () => {
     setSending(true)
+    setError('')
     try {
-      await api.post('/auth/resend-verification')
+      const { error } = await supabase.auth.resend({ type: 'signup', email })
+      if (error) throw error
       setSent(true)
-    } catch {
-      // ignore — user can try again
+    } catch (err) {
+      setError(errorMessage(err, 'The email couldn’t be sent. Try again in a moment.'))
     } finally {
       setSending(false)
     }
@@ -75,6 +79,7 @@ export function EmailVerificationBanner({ email }: Props) {
       <span>
         Please verify your email address (<strong>{email}</strong>) to unlock all features.
         {sent && ' ✓ Verification email sent — check your inbox.'}
+        {error && ` ${error}`}
       </span>
       <Actions>
         {!sent && (

@@ -8,13 +8,7 @@ export interface UserProfile {
   name: string
   picture_url: string | null
   auth_provider: string
-  is_admin?: boolean
   email_verified?: boolean
-  llm_provider?: string | null
-  openai_chat_model?: string | null
-  claude_model?: string | null
-  has_openai_key?: boolean
-  has_anthropic_key?: boolean
 }
 
 interface AuthState {

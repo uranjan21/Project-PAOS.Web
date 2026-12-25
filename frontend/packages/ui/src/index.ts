@@ -42,6 +42,9 @@ export type {
   ElevationLevel,
 } from './theme';
 
+/* ── Motion ─────────────────────────────────────────────────────────── */
+export * from './motion';
+
 /* ── Primitives ─────────────────────────────────────────────────────── */
 export * from './primitives/Button';
 export * from './primitives/IconButton';
@@ -54,6 +57,10 @@ export * from './primitives/Avatar';
 export * from './primitives/Separator';
 export * from './primitives/Stack';
 export * from './primitives/Spinner';
+export * from './primitives/Chip';
+export * from './primitives/IconTile';
+export * from './primitives/ProgressBar';
+export * from './primitives/PaosLogo';
 
 /* ── Interactive ────────────────────────────────────────────────────── */
 export * from './interactive/Checkbox';
@@ -93,3 +100,10 @@ export * from './data/KanbanBoard';
 export * from './data/ChartCard';
 export * from './patterns/KpiCard';
 export * from './patterns/Sparkline';
+
+/* ── Phone-parity additions (2026-12-20) ────────────────────────────── */
+export * from './patterns/scenes';
+export * from './patterns/SectionHeader';
+export * from './patterns/CardStats';
+export * from './interactive/Radio';
+export * from './interactive/Toast';

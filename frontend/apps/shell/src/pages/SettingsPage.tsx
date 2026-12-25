@@ -1,96 +1,63 @@
-import { Bell, Cpu, Link2, Palette, Settings, Shield, UserCircle } from 'lucide-react'
+import { LayoutGrid, LifeBuoy, ListChecks, Palette, Settings, Shield, UserRound } from '@ct/shared/icons'
 import { AreaSettingsPage } from '@ct/shared/components/layout/AreaSettingsPage'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import styled from 'styled-components'
 import { useAreaSection } from '@ct/shared/hooks/useAreaSection'
 import { AppearanceSection } from './settings/sections/AppearanceSection'
 import { ProfileModules } from './settings/sections/ProfileModules'
-import { ConnectionsModules } from './settings/sections/ConnectionsModules'
-import { NotificationsModules } from './settings/sections/NotificationsModules'
-import { AiModules } from './settings/sections/AiModules'
 import { SecurityModules } from './settings/sections/SecurityModules'
+import { PhoneSyncModules } from './settings/sections/PhoneSyncModules'
+import { WorkspaceSettingsModules } from './settings/sections/WorkspaceSettingsModules'
 
-/*
- * ── Settings IA, 2026-08-03 ───────────────────────────────────────────────
- *
- * TWO PROBLEMS, one fix.
- *
- * 1. The section list was rendered TWICE. `navigation.ts` gave Settings six
- *    `subs`, so the global sidebar expanded them; this page then handed the
- *    same six to `AreaSettingsPage`, which drew them again in its rail beside
- *    the content. The subs are gone from the nav tree — the rail below is the
- *    only second level now. Routes are unchanged: every tab is still its own
- *    URL and still bookmarkable.
- *
- * 2. Six sections became SEVEN, because the old set had one grab-bag and a lot
- *    of repetition. `general` held the display-name form, the Gmail account
- *    list and account deletion; meanwhile `security` re-listed connected apps,
- *    `ai` re-listed entitlements and credits that `billing` showed too, and
- *    three sections drew `control: 'select'` rows — a chip with a
- *    chevron and no handler, so they read as dropdowns and could not be
- *    opened. Every one of those is gone.
- *
- *   profile        <- the identity half of `general`
- *   appearance     <- appearance, minus the two modules that reported derived
- *                     state (collapsed-section count, OS reduce-motion) rather
- *                     than offering a setting
- *   notifications  <- unchanged; briefing channels, alert rules, delivery time
- *   connections    <- NEW. The Gmail list from `general` and the connected-apps
- *                     list from `security` were two views of one thing, and
- *                     neither could connect gcal/gfit/notion/github even though
- *                     the endpoints exist for all five
- *   ai             <- model + keys, plus knowledge-source CRUD, which had no UI
- *                     at all (`knowledgeApi.save`/`.remove` had no caller)
+const Links = styled.nav`
+  display:flex;flex-direction:column;max-width:880px;background:${({ theme }) => theme.color.card};border:1px solid ${({ theme }) => theme.color.border};
+  border-radius:${({ theme }) => theme.radii.lg};padding:0 ${({ theme }) => theme.spacing[4]};
+  a{display:flex;align-items:center;min-height:48px;color:inherit;text-decoration:none;font-weight:600;border-bottom:1px solid ${({ theme }) => theme.color.subtle};}
+  a:last-child{border-bottom:0;} a:hover{color:${({ theme }) => theme.color.primaryText};}
+`
+const HelpLinks = () => (
+  <Links aria-label="Help and legal">
+    <Link to="/support">Report a problem or an idea</Link>
+    <Link to="/privacy-policy">Privacy policy</Link>
+    <Link to="/terms-of-service">Terms of service</Link>
+  </Links>
+)
 
- * `plan` (billing + usage + the module pickers) was deleted on 2026-08-20 when
- * the product became free and bring-your-own-key. The rail is six tabs in the
- * same three groups; the AI tab now owns everything about AI cost, because the
- * only thing that costs anything is the user's own provider key.
- *   security       <- password, verification, sign-out, and account deletion,
- *                     moved out of `general` to sit with the other credential
- *                     actions rather than beside the display-name field
- *
- * Admin stayed at its own `/app/admin` destination.
+/**
+ * Settings: the phone's grouping (General, Account and privacy, Help). Areas, Workspace, name and theme are
+ * shared through `settings.kv`; colour and text size stay in this browser. Notifications, Connections and
+ * AI & knowledge were web-only and were removed on 2026-12-21; their old URLs land on Profile.
  */
 export function SettingsPage() {
   const navigate = useNavigate()
 
-  /*
-   * The legacy map keeps every old deep link working — `AccountMenu` and
-   * `OAuthCallbackPage` still send `?section=profile|billing|connections`, and
-   * the 2026-08-01 keys (`general`, `billing`) are themselves legacy now.
-   */
   const section = useAreaSection('/app/settings', 'profile', {
-    general: 'profile', account: 'security', shortcuts: 'profile',
-    status: 'profile', admin: 'profile',
-    briefing: 'notifications', automations: 'notifications',
-    'ai-config': 'ai', knowledge: 'ai',
-    /* Billing is gone (2026-08-20). The two tabs that used to answer these
-       keys were deleted with it, so old links land on the AI tab — the one
-       place that still says anything about what AI costs, and who pays it. */
-    billing: 'ai', 'ai-usage': 'ai', plan: 'ai',
+    general: 'profile', account: 'profile', shortcuts: 'profile', status: 'profile', admin: 'profile',
+    notifications: 'profile', briefing: 'profile', automations: 'profile',
+    connections: 'profile', ai: 'profile', 'ai-config': 'profile', knowledge: 'profile',
+    billing: 'profile', 'ai-usage': 'profile', plan: 'profile',
   })
 
+  // The phone's groups (Settings home), minus what only exists on a phone.
   const groups = [
     {
-      label: 'Account',
-      items: [
-        { key: 'profile', label: 'Profile', icon: <UserCircle size={15} />, content: <ProfileModules /> },
-        { key: 'security', label: 'Security & privacy', icon: <Shield size={15} />, content: <SecurityModules /> },
-      ],
-    },
-    {
-      label: 'Workspace',
+      label: 'General',
       items: [
         { key: 'appearance', label: 'Appearance', icon: <Palette size={15} />, content: <AppearanceSection /> },
-        { key: 'notifications', label: 'Notifications', icon: <Bell size={15} />, content: <NotificationsModules /> },
+        { key: 'phone', label: 'Areas', icon: <LayoutGrid size={15} />, content: <PhoneSyncModules /> },
+        { key: 'workspace', label: 'Workspace', icon: <ListChecks size={15} />, content: <WorkspaceSettingsModules /> },
       ],
     },
     {
-      label: 'Data & AI',
+      label: 'Account and privacy',
       items: [
-        { key: 'connections', label: 'Connections', icon: <Link2 size={15} />, content: <ConnectionsModules /> },
-        { key: 'ai', label: 'AI & knowledge', icon: <Cpu size={15} />, content: <AiModules /> },
+        { key: 'profile', label: 'Profile', icon: <UserRound size={15} />, content: <ProfileModules /> },
+        { key: 'security', label: 'Account & privacy', icon: <Shield size={15} />, content: <SecurityModules /> },
       ],
+    },
+    {
+      label: 'Help',
+      items: [{ key: 'help', label: 'Help & legal', icon: <LifeBuoy size={15} />, content: <HelpLinks /> }],
     },
   ]
 
@@ -99,7 +66,7 @@ export function SettingsPage() {
       icon={<Settings />}
       eyebrow="System"
       title="Settings"
-      subtitle="Preferences, integrations and account management."
+      subtitle="Profile, areas and appearance, shared with the phone."
       groups={groups}
       activeKey={section}
       onSelect={(key) => navigate(key === 'profile' ? '/app/settings' : `/app/settings/${key}`)}

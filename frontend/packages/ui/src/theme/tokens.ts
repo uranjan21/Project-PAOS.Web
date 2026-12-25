@@ -1,20 +1,10 @@
 /**
- * Design tokens — THE authoritative layer.
+ * Design tokens — PAOS phone parity (2026-12-20).
  *
- * Until 2026-07-21 this file was mostly dead: it declared a palette, radii,
- * shadows and font families that `buildTheme()` in
- * `packages/shared/src/theme/ctTheme.ts` overwrote wholesale at runtime. The
- * live radii scale collapsed `lg`, `xl` and `2xl` to a single 10px, `mono`
- * resolved to a proportional font, and `shadow.ring` was a hardcoded blue that
- * never matched the gold focus colour it was supposed to express.
- *
- * That indirection is gone. `ctTheme.ts` now only swaps the active palette
- * and light/dark mode; every scale below is what actually renders.
- *
- * Direction is "Expressive" — layered depth, gradients, glass and spring
- * motion. See the `feedback-expressive-design-system` memory for what that
- * supersedes and what stays binding (no pills, no serif body text, no
- * monospace display face).
+ * The web UI mirrors the phone app (`mobile/src/theme/tokens.ts`): Inter, cream /
+ * forest-green / gold, radii xs6 sm8 md12 lg16 xl20 full, hairline cards, NO glass and
+ * NO card shadows (only overlays — sheets, menus — get a soft drop). Token NAMES are the
+ * ones pages already use; their VALUES are the phone's. See docs/UI-KIT.md.
  */
 
 /* ── Typography ──────────────────────────────────────────────────────────
@@ -26,7 +16,7 @@
  * DENSITY, 2026-08-01: body baseline moves 16px -> 13px. This reverses the
  * 2026-07-21 change (which had moved 13–14px -> 16px to stop the UI reading as
  * an admin panel). The reversal is deliberate and user-confirmed: the sizes
- * below are lifted from the Control Tower Redesign design canvas, which is now
+ * below are lifted from the PAOS Redesign design canvas, which is now
  * the visual target. See `frontend/docs/DC_REDESIGN_IMPLEMENTATION_PLAN.md` §1
  * decision 1. The role NAMES are unchanged, so call sites follow automatically
  * — do not reintroduce raw px to get the old size back.
@@ -38,9 +28,11 @@
 
 export const typography = {
   fontFamily: {
-    sans: "'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
-    /** Display only — hero numerals and the wordmark. Never body or UI text. */
-    display: "'Playfair Display', Georgia, serif",
+    sans: "'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+    /** Phone default: titles and figures use the same family as text (titleFont 'same'). */
+    display: "'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+    /** Italic serif — tip cards only, as on the phone. */
+    accent: "'Fraunces', Georgia, serif",
   },
 
   /** Tabular figures for any aligned number. Replaces the removed mono face. */
@@ -51,26 +43,25 @@ export const typography = {
    * Consume via the `textRole` helper in `mixins.ts` so all four land together.
    */
   role: {
-    'display-xl': { size: '56px', line: '60px', tracking: '-0.03em', weight: 600 },
-    'display-l':  { size: '40px', line: '44px', tracking: '-0.025em', weight: 600 },
-    'display-m':  { size: '32px', line: '36px', tracking: '-0.02em', weight: 600 },
-    /** Page greeting — "Good evening, Utsav". */
-    'title-l':    { size: '22px', line: '28px', tracking: '-0.015em', weight: 700 },
-    'title-m':    { size: '18px', line: '24px', tracking: '-0.01em', weight: 700 },
-    /** Brand wordmark, section titles. */
-    'title-s':    { size: '15px', line: '20px', tracking: '-0.01em', weight: 700 },
+    'display-xl': { size: '38px', line: '42px', tracking: '-0.02em', weight: 600 },
+    'display-l':  { size: '30px', line: '34px', tracking: '-0.02em', weight: 600 },
+    'display-m':  { size: '24px', line: '28px', tracking: '-0.015em', weight: 600 },
+    /** Page greeting. */
+    'title-l':    { size: '20px', line: '26px', tracking: '-0.01em', weight: 600 },
+    'title-m':    { size: '18px', line: '24px', tracking: '-0.01em', weight: 600 },
+    /** Header title, section titles. */
+    'title-s':    { size: '15px', line: '20px', tracking: '-0.005em', weight: 600 },
     /** Card title, emphasised body. */
-    'body-l':     { size: '14px', line: '20px', tracking: '-0.005em', weight: 600 },
-    /** THE body default — nav rows, table cells, prose. */
+    'body-l':     { size: '14px', line: '20px', tracking: '0', weight: 600 },
+    /** THE body default — rows, cells, prose. */
     'body-m':     { size: '13px', line: '19px', tracking: '0', weight: 400 },
-    /** Card subtitle, muted body. */
     'body-s':     { size: '12px', line: '17px', tracking: '0', weight: 400 },
-    /** Meta lines, timestamps, tag text. */
     'label':      { size: '11px', line: '15px', tracking: '0.01em', weight: 500 },
-    /** Group headers, eyebrows — always uppercase at this size. */
-    'micro':      { size: '10px', line: '13px', tracking: '0.08em', weight: 700 },
+    /** Eyebrows — always uppercase. */
+    'micro':      { size: '10px', line: '13px', tracking: '0.08em', weight: 600 },
   },
 
+  /** Phone scale (xs10 sm11 base12 md13 lg15 xl16 2xl18; figures 3xl14 4xl14 5xl16 on phone; larger here for desktop heroes). */
   fontSize: {
     xs: '10px',
     sm: '11px',
@@ -78,10 +69,10 @@ export const typography = {
     md: '14px',
     lg: '15px',
     xl: '18px',
-    '2xl': '22px',
-    '3xl': '32px',
-    '4xl': '40px',
-    '5xl': '56px',
+    '2xl': '20px',
+    '3xl': '24px',
+    '4xl': '30px',
+    '5xl': '38px',
   },
   fontWeight: {
     regular: 400,
@@ -139,37 +130,21 @@ export const spacing = {
 } as const;
 
 /* ── Radii ───────────────────────────────────────────────────────────────
- * A real scale. The previous live values were xs 6 / sm 8 / md 10 / lg 10 /
- * xl 10 / 2xl 10 — three distinct corners pretending to be six, so asking for
- * `radii.xl` silently gave you `radii.md`.
- *
- * `full` is for TRUE CIRCLES ONLY (avatars, status dots, Switch thumb).
- *
- * `pill` (2026-08-01) is a NARROW exception to the no-pill rule, not its
- * repeal: permitted on Badge / StatusBadge / StatusPill and count bubbles
- * only. Buttons, inputs, progress bars, cards, toggles and segmented controls
- * still take `sm`/`md`. See the feedback-ui-radius-and-toggle-style memory and
- * the `pill-radius` rule in scripts/token-lint.mjs, which enforces the scope.
- *
- * MINIMAL CORNERS, 2026-08-06 (user-directed): the whole scale drops from
- * 6/10/16/20/28/36 to 2/4/6/8/10/12. The direction is crisp, near-square edges
- * — the softness that carried the Expressive look now comes from elevation and
- * glass, not from corner radius. The step NAMES and their relative order are
- * unchanged, so every call site follows automatically. Do NOT reintroduce a
- * raw px radius to get the old rounding back on one component; if a shape
- * genuinely needs more curve, argue for the scale, not an exception.
+ * Phone radii: xs 6 (bars, tags), sm 8 (small tiles), md 12 (buttons, inputs),
+ * lg 16 (cards, quick tiles), xl 20 (hero cards, sheets), full/pill (chips, pills,
+ * round buttons, dots). The earlier "minimal corners" scale is retired.
  * ------------------------------------------------------------------- */
 
 export const radii = {
   none: '0',
-  xs: '2px',
-  sm: '4px',
-  md: '6px',
-  lg: '8px',
-  xl: '10px',
-  '2xl': '12px',
-  /** Badges and count bubbles ONLY. See the note above before using. */
-  pill: '99px',
+  xs: '6px',
+  sm: '8px',
+  md: '12px',
+  lg: '16px',
+  xl: '20px',
+  '2xl': '24px',
+  /** Pills, chips, count bubbles. */
+  pill: '9999px',
   full: '9999px',
 } as const;
 
@@ -180,24 +155,23 @@ export const radii = {
  * documented exception to the no-white-shadows rule.
  * ------------------------------------------------------------------- */
 
-const HAIRLINE = 'inset 0 1px 0 rgba(255,255,255,0.06)';
-
+/* Phone: cards are flat with a hairline. Only overlays (menus, sheets, dialogs) lift. */
 export const elevationLight = {
   0: 'none',
-  1: '0 1px 2px rgba(12,10,9,0.06), 0 1px 1px rgba(12,10,9,0.04)',
-  2: '0 4px 12px -2px rgba(12,10,9,0.08), 0 2px 4px -1px rgba(12,10,9,0.05)',
-  3: '0 12px 28px -6px rgba(12,10,9,0.11), 0 4px 10px -3px rgba(12,10,9,0.06)',
-  4: '0 28px 60px -12px rgba(12,10,9,0.16), 0 10px 20px -8px rgba(12,10,9,0.08)',
-  5: '0 48px 100px -20px rgba(12,10,9,0.22), 0 18px 36px -12px rgba(12,10,9,0.10)',
+  1: 'none',
+  2: 'none',
+  3: '0 8px 24px rgba(16,24,20,0.12)',
+  4: '0 16px 40px rgba(16,24,20,0.16)',
+  5: '0 16px 40px rgba(16,24,20,0.20)',
 } as const;
 
 export const elevationDark = {
   0: 'none',
-  1: `0 1px 2px rgba(0,0,0,0.40), ${HAIRLINE}`,
-  2: `0 4px 12px -2px rgba(0,0,0,0.50), ${HAIRLINE}`,
-  3: `0 12px 28px -6px rgba(0,0,0,0.58), ${HAIRLINE}`,
-  4: `0 28px 60px -12px rgba(0,0,0,0.66), ${HAIRLINE}`,
-  5: `0 48px 100px -20px rgba(0,0,0,0.74), ${HAIRLINE}`,
+  1: 'none',
+  2: 'none',
+  3: '0 8px 24px rgba(0,0,0,0.40)',
+  4: '0 16px 40px rgba(0,0,0,0.50)',
+  5: '0 16px 40px rgba(0,0,0,0.55)',
 } as const;
 
 /* ── Borders ─────────────────────────────────────────────────────────── */
@@ -288,12 +262,13 @@ export const media = {
   reducedMotion: '(prefers-reduced-motion: reduce)',
 } as const;
 
-/* ── Blur (glass layers) ─────────────────────────────────────────────── */
+/* ── Blur (retired) ──────────────────────────────────────────────────── */
 
+/** Glass is gone (phone has none); kept as 'none' so old backdrop-filter lines are no-ops. */
 export const blur = {
-  thin: '12px',
-  regular: '24px',
-  thick: '40px',
+  thin: 'none',
+  regular: 'none',
+  thick: 'none',
 } as const;
 
 export const tokens = {

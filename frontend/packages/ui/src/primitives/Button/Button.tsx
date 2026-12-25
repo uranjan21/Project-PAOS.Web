@@ -1,7 +1,9 @@
-import { forwardRef } from 'react';
-import type { ButtonHTMLAttributes, ElementType, ReactNode } from 'react';
+import { forwardRef, useContext } from 'react';
+import type { ButtonHTMLAttributes, ElementType, MouseEvent, ReactNode } from 'react';
 import styled, { css } from 'styled-components';
 import { focusRing } from '../../theme/mixins';
+import { FormBusy, useWorking } from '../../motion/busy';
+import { useLasting } from '../../motion/motion';
 
 export type ButtonVariant =
   | 'primary'
@@ -16,12 +18,17 @@ export type ButtonSize = 'sm' | 'md' | 'lg' | 'icon';
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
-  /** Show a spinner and disable interaction. */
+  /**
+   * Stops further presses at once; the spinner only shows if the work lasts over 200ms.
+   * Automatic when `onClick` returns a promise, or for the submit button of a form that is saving.
+   */
   loading?: boolean;
   /** Slot before the label (e.g. <Icon />). */
   startIcon?: ReactNode;
   /** Slot after the label. */
   endIcon?: ReactNode;
+  /** Sits on a hero card: outline / secondary / ghost turn white-on-green. */
+  onHero?: boolean;
   /** Stretch to fill parent width. */
   fullWidth?: boolean;
   /**
@@ -43,31 +50,26 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 /* ── Style maps ──────────────────────────────────────────────────────── */
 
-/*
- * Radii are deliberately one step below the surface scale. `radii.md` (14px)
- * on a 32px control and `radii.lg` (20px) on a 44px one are pills in all but
- * name — half the height IS the pill threshold. `sm` (10px) reads as a flat
- * corner at every button height, which is what the no-pill rule is after.
- */
+/* Phone kit (mobile/src/ui/Button.tsx): heights 32 / 38 / 42, radius md (14), semibold. */
 const sizeStyles = {
   sm: css`
     height: 32px;
-    padding: 0 ${({ theme }) => theme.spacing[3]};
-    font-size: ${({ theme }) => theme.typography.fontSize.xs};
-    gap: ${({ theme }) => theme.spacing[1]};
-    border-radius: ${({ theme }) => theme.radii.sm};
+    padding: 0 ${({ theme }) => theme.spacing[4]};
+    font-size: ${({ theme }) => theme.typography.fontSize.sm};
+    gap: ${({ theme }) => theme.spacing[1.5]};
+    border-radius: ${({ theme }) => theme.radii.md};
   `,
   md: css`
-    height: 36px;
-    padding: 0 ${({ theme }) => theme.spacing[4]};
+    height: 38px;
+    padding: 0 ${({ theme }) => theme.spacing[5]};
     font-size: ${({ theme }) => theme.typography.fontSize.base};
     gap: ${({ theme }) => theme.spacing[2]};
-    border-radius: ${({ theme }) => theme.radii.sm};
+    border-radius: ${({ theme }) => theme.radii.md};
   `,
   lg: css`
-    height: 44px;
-    padding: 0 ${({ theme }) => theme.spacing[5]};
-    font-size: ${({ theme }) => theme.typography.fontSize.md};
+    height: 42px;
+    padding: 0 ${({ theme }) => theme.spacing[6]};
+    font-size: ${({ theme }) => theme.typography.fontSize.base};
     gap: ${({ theme }) => theme.spacing[2]};
     border-radius: ${({ theme }) => theme.radii.md};
   `,
@@ -75,87 +77,62 @@ const sizeStyles = {
     height: 36px;
     width: 36px;
     padding: 0;
-    border-radius: ${({ theme }) => theme.radii.sm};
+    border-radius: ${({ theme }) => theme.radii.md};
   `,
 };
 
 /*
- * De-clayed 2026-07-27. Every filled variant used to carry the full
- * claymorphic recipe: a 135° gradient body, a white top bevel
- * (`inset 0 1px 0 rgba(255,255,255,0.2)`) over a dark bottom bevel, a coloured
- * ambient glow, and a `translateY` squish that pressed the button into a
- * sunken `inset 0 2px 4px` well on `:active`. The outline/secondary variants
- * added `backdrop-filter: blur(12px)` over translucent black — a frosted body
- * with nothing behind it to frost, costing a compositing layer per button.
- *
- * All of it is gone. Fills are flat semantic colours, depth comes from the
- * `elevation` scale (which carries the one sanctioned dark-mode hairline and
- * nothing in light mode), state changes are colour-only, and nothing moves on
- * press. This is the "no white/highlight shadows on buttons or inputs" rule
- * the design system already declared but the component never followed.
+ * primary = gold with dark ink (THE call to action, one per view); secondary = pale sage with
+ * green ink; outline = 1.5px input-colour ring; ghost = text only. Fills carry emphasis, the rest
+ * stay quiet. No shadows, nothing moves on press (phone parity, 2026-12-20).
  */
 const variantStyles = {
   primary: css`
     background: ${({ theme }) => theme.color.primary};
+    background-image: ${({ theme }) => theme.gradient.accent};
     color: ${({ theme }) => theme.color.primaryForeground};
+    --icon-accent: currentColor;
     border: 1px solid transparent;
-    box-shadow: ${({ theme }) => theme.elevation[1]};
-    &:hover:not(:disabled) {
+    &:hover:not(:disabled), &:active:not(:disabled) {
       background: ${({ theme }) => theme.color.primaryHover};
-    }
-    &:active:not(:disabled) {
-      background: ${({ theme }) => theme.color.primaryHover};
-      box-shadow: ${({ theme }) => theme.elevation[0]};
     }
   `,
   secondary: css`
-    background: ${({ theme }) => theme.color.muted};
-    color: ${({ theme }) => theme.color.foreground};
-    border: 1px solid ${({ theme }) => theme.color.border};
-    box-shadow: none;
+    background: ${({ theme }) => theme.color.sage};
+    color: ${({ theme }) => theme.color.sageText};
+    border: 1px solid transparent;
     &:hover:not(:disabled) {
-      background: ${({ theme }) =>
-        `color-mix(in srgb, ${theme.color.muted} 88%, ${theme.color.foreground})`};
-      border-color: ${({ theme }) => theme.color.foreground}30;
-    }
-    &:active:not(:disabled) {
-      background: ${({ theme }) => theme.color.muted};
+      background: ${({ theme }) => `color-mix(in srgb, ${theme.color.sage} 86%, ${theme.color.sageText})`};
     }
   `,
   outline: css`
     background: transparent;
     color: ${({ theme }) => theme.color.foreground};
-    border: 1px solid ${({ theme }) => theme.color.border};
-    box-shadow: none;
+    border: 1.5px solid ${({ theme }) => theme.color.input};
     &:hover:not(:disabled) {
       background: ${({ theme }) => theme.color.muted};
-      border-color: ${({ theme }) => theme.color.foreground}30;
     }
   `,
   ghost: css`
     background: transparent;
     color: ${({ theme }) => theme.color.foreground};
     border: 1px solid transparent;
-    box-shadow: none;
     &:hover:not(:disabled) {
       background: ${({ theme }) => theme.color.muted};
     }
   `,
   destructive: css`
     background: ${({ theme }) => theme.color.destructive};
+    --icon-accent: currentColor;
     color: ${({ theme }) => theme.color.destructiveForeground};
     border: 1px solid transparent;
-    box-shadow: ${({ theme }) => theme.elevation[1]};
     &:hover:not(:disabled) {
       filter: brightness(1.08);
-    }
-    &:active:not(:disabled) {
-      box-shadow: ${({ theme }) => theme.elevation[0]};
     }
   `,
   link: css`
     background: transparent;
-    color: ${({ theme }) => theme.color.primary};
+    color: ${({ theme }) => theme.color.primaryText};
     border: none;
     padding: 0;
     height: auto;
@@ -166,6 +143,24 @@ const variantStyles = {
   `,
 };
 
+/** On a hero card: outline/ghost/secondary turn white-on-green. Primary (gold) is unchanged. */
+const onHeroStyles = css`
+  &[data-variant='outline'] {
+    color: ${({ theme }) => theme.color.heroForeground};
+    border-color: rgba(255, 255, 255, 0.35);
+    &:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); }
+  }
+  &[data-variant='secondary'] {
+    background: rgba(255, 255, 255, 0.16);
+    color: ${({ theme }) => theme.color.heroForeground};
+    &:hover:not(:disabled) { background: rgba(255, 255, 255, 0.24); }
+  }
+  &[data-variant='ghost'], &[data-variant='link'] {
+    color: ${({ theme }) => theme.color.heroForeground};
+    &:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); }
+  }
+`;
+
 /* ── Styled element ──────────────────────────────────────────────────── */
 
 const StyledButton = styled.button<{
@@ -173,6 +168,7 @@ const StyledButton = styled.button<{
   $size: ButtonSize;
   $fullWidth: boolean;
   $loading: boolean;
+  $onHero: boolean;
 }>`
   display: inline-flex;
   align-items: center;
@@ -180,7 +176,7 @@ const StyledButton = styled.button<{
   gap: ${({ theme }) => theme.spacing[2]};
   white-space: nowrap;
   font-family: ${({ theme }) => theme.typography.fontFamily.sans};
-  font-weight: ${({ theme }) => theme.typography.fontWeight.medium};
+  font-weight: ${({ theme }) => theme.typography.fontWeight.semibold};
   letter-spacing: ${({ theme }) => theme.typography.letterSpacing.normal};
   cursor: pointer;
   user-select: none;
@@ -193,9 +189,10 @@ const StyledButton = styled.button<{
   ${({ $size }) => sizeStyles[$size]}
   ${({ $variant }) => variantStyles[$variant]}
 
+  ${({ $onHero }) => $onHero && onHeroStyles}
   ${({ $fullWidth }) => $fullWidth && css`width: 100%;`}
 
-  &:disabled {
+  &:disabled:not([aria-busy]) {
     opacity: 0.5;
     cursor: not-allowed;
   }
@@ -231,17 +228,23 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   {
     variant = 'primary',
     size = 'md',
-    loading = false,
+    loading: loadingProp = false,
     startIcon,
     endIcon,
     fullWidth = false,
+    onHero = false,
     children,
     disabled,
     type = 'button',
+    onClick,
     ...rest
   },
   ref,
 ) {
+  const formBusy = useContext(FormBusy);
+  const [working, start] = useWorking();
+  const loading = loadingProp || working || (type === 'submit' && formBusy);
+  const spinning = useLasting(loading);
   return (
     <StyledButton
       ref={ref}
@@ -252,11 +255,14 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       $size={size}
       $fullWidth={fullWidth}
       $loading={loading}
+      $onHero={onHero}
+      data-variant={variant}
+      onClick={onClick && ((e: MouseEvent<HTMLButtonElement>) => start(() => onClick(e)))}
       {...rest}
     >
-      {loading ? <Spinner aria-hidden="true" /> : startIcon}
+      {spinning ? <Spinner aria-hidden="true" /> : startIcon}
       {children}
-      {!loading && endIcon}
+      {!spinning && endIcon}
     </StyledButton>
   );
 });

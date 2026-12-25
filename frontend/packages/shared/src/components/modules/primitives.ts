@@ -179,6 +179,10 @@ export const ToggleTrack = styled.span<{ $on: boolean; $w?: number; $h?: number 
   align-items: center;
   flex-shrink: 0;
   cursor: pointer;
+
+  /* 44px tall hit area around the drawn switch. */
+  position: relative;
+  &::before { content: ''; position: absolute; inset: -11px -4px; }
   transition: background 200ms;
 `
 

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api } from '@ct/shared/api/client'
-import { Wrap, Card, Title, Message, Label, Field, Btn, ErrorBox, FootLink } from './auth/authScreen'
+import { supabase } from '@ct/shared/lib/supabase'
+import { errorMessage } from '@ct/shared/lib/utils'
+import { AuthFrame, Title, Message, Label, Field, Btn, ErrorBox, FootLink } from './auth/authScreen'
 
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
@@ -14,33 +15,31 @@ export function ForgotPasswordPage() {
     setLoading(true)
     setError('')
     try {
-      await api.post('/auth/forgot-password', { email })
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` })
+      if (error) throw error
       setSent(true)
-    } catch {
+    } catch (err) {
       // The endpoint answers 202 for any address, so the only failures here are
       // transport or rate-limit — never "no such account".
-      setError('Could not send the reset email. Please try again in a moment.')
+      setError(errorMessage(err, 'Could not send the reset email. Please try again in a moment.'))
     } finally {
       setLoading(false)
     }
   }
 
   if (sent) return (
-    <Wrap>
-      <Card>
+    <AuthFrame>
         <Title>Check your email</Title>
         <Message>
           If an account exists for <strong>{email}</strong>, we've sent a link to reset
           your password. It expires in an hour and can be used once.
         </Message>
         <FootLink><Link to="/login">Back to sign in</Link></FootLink>
-      </Card>
-    </Wrap>
+      </AuthFrame>
   )
 
   return (
-    <Wrap>
-      <Card>
+    <AuthFrame>
         <Title>Reset your password</Title>
         <Message>Enter your email address and we'll send you a link to set a new password.</Message>
         <form onSubmit={submit}>
@@ -60,7 +59,6 @@ export function ForgotPasswordPage() {
           </Btn>
         </form>
         <FootLink><Link to="/login">Back to sign in</Link></FootLink>
-      </Card>
-    </Wrap>
+      </AuthFrame>
   )
 }

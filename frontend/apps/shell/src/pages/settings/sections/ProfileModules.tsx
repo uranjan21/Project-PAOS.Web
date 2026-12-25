@@ -14,12 +14,15 @@ import { useEffect, useMemo, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import styled from 'styled-components'
-import { UserCircle } from 'lucide-react'
+import { CircleUserRound as UserCircle } from '@ct/shared/icons'
 import { Button, Dialog, Input } from '@ledgr/ui'
-import { api } from '@ct/shared/api/client'
+import { supabase } from '@ct/shared/lib/supabase'
+import { profileFromUser } from '@ct/shared/lib/profile'
+import { saveShared } from '@ct/shared/lib/sharedSettings'
 import { useAuthStore } from '@ct/shared/stores/authStore'
 import { ModuleGrid, type ModuleSpec } from '@ct/shared/components/modules'
 import { FieldError, useFieldErrors } from '@ct/shared/components/forms/fieldErrors'
+import { errorText } from '@ct/shared/lib/utils'
 
 const Form = styled.form`
   display: flex;
@@ -61,14 +64,18 @@ export function ProfileModules() {
   }, [open, user?.name, user?.picture_url, f])
 
   const save = useMutation({
-    mutationFn: (payload: Record<string, unknown>) =>
-      api.patch('/auth/profile', payload).then(r => r.data),
+    mutationFn: async (payload: { name: string; picture_url: string }) => {
+      const { data, error } = await supabase.auth.updateUser({ data: { name: payload.name, avatar_url: payload.picture_url || null } })
+      if (error) throw error
+      return profileFromUser(data.user)
+    },
     onSuccess: (data) => {
       setUser(data)
+      if (data.name) void saveShared('profile.name', data.name).catch(() => {}) // shared with the phone
       setOpen(false)
       toast.success('Profile updated')
     },
-    onError: (e: any) => toast.error(e?.response?.data?.detail ?? 'Failed to update profile'),
+    onError: (e) => toast.error(errorText(e, 'Failed to update profile')),
   })
 
   /*
@@ -116,7 +123,7 @@ export function ProfileModules() {
       rows: [
         {
           title: 'Display name',
-          meta: 'Used by the assistant, the greeting and every mention of you',
+          meta: 'Used by the assistant, the greeting and every mention of you · also sent to the phone',
           value: user?.name || 'Not set',
         },
         {

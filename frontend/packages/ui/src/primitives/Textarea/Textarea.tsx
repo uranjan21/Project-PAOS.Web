@@ -19,7 +19,7 @@ const StyledTextarea = styled.textarea<{ $invalid: boolean; $fullWidth: boolean 
   color: ${({ theme }) => theme.color.foreground};
   background: ${({ theme }) => theme.color.card};
   border: 1px solid ${({ theme, $invalid }) => ($invalid ? theme.color.destructive : theme.color.input)};
-  border-radius: ${({ theme }) => theme.radii.sm};
+  border-radius: ${({ theme }) => theme.radii.md};
   resize: vertical;
   transition: border-color ${({ theme }) => theme.motion.duration.fast} ${({ theme }) => theme.motion.easing.standard};
   ${focusRing}

@@ -1,6 +1,7 @@
 import { forwardRef } from 'react';
 import type { InputHTMLAttributes } from 'react';
 import styled from 'styled-components';
+import { pulse, usePulse } from '../../motion/motion';
 
 export interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'size'> {
   /** Tri-state: shows a dash icon instead of a check. */
@@ -21,10 +22,15 @@ const Wrapper = styled.span<{ $size: 'sm' | 'md' | 'lg' }>`
 
 const HiddenInput = styled.input`
   position: absolute;
-  inset: 0;
+  /* The box is small; what you can hit is not (44px on touch). */
+  inset: -5px;
+  width: calc(100% + 10px);
+  height: calc(100% + 10px);
   margin: 0;
   opacity: 0;
   cursor: pointer;
+  z-index: 1;
+  @media (pointer: coarse), ${({ theme }) => theme.media.belowMd} { inset: -13px; width: calc(100% + 26px); height: calc(100% + 26px); }
 
   &:disabled { cursor: not-allowed; }
   &:focus-visible + span {
@@ -40,7 +46,7 @@ const Box = styled.span<{ $checked: boolean; $indeterminate: boolean; $disabled:
   width: 100%;
   height: 100%;
   border: 1.5px solid ${({ theme, $checked, $indeterminate }) =>
-    $checked || $indeterminate ? theme.color.primary : theme.color.border};
+    $checked || $indeterminate ? theme.color.primary : theme.color.input};
   /* The box is 16-18px. xs keeps it an unmistakable square rather than
      something that reads as a radio button. */
   border-radius: ${({ theme }) => theme.radii.xs};
@@ -59,6 +65,7 @@ const Box = styled.span<{ $checked: boolean; $indeterminate: boolean; $disabled:
     stroke: currentColor;
     fill: none;
   }
+  ${pulse}
 `;
 
 export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Checkbox(
@@ -66,6 +73,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
   ref,
 ) {
   const isChecked = !!checked;
+  const beat = usePulse(isChecked);
   return (
     <Wrapper $size={size}>
       <HiddenInput
@@ -76,7 +84,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
         aria-checked={indeterminate ? 'mixed' : isChecked}
         {...rest}
       />
-      <Box $checked={isChecked} $indeterminate={indeterminate} $disabled={!!disabled}>
+      <Box data-pulse={beat || undefined} $checked={isChecked} $indeterminate={indeterminate} $disabled={!!disabled}>
         {indeterminate ? (
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" strokeLinecap="round" /></svg>
         ) : isChecked ? (

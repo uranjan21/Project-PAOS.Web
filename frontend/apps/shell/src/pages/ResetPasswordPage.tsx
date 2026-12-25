@@ -1,13 +1,17 @@
-import { useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { api } from '@ct/shared/api/client'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { authLinkError, supabase } from '@ct/shared/lib/supabase'
 import { errorMessage } from '@ct/shared/lib/utils'
-import { Wrap, Card, Title, Message, Label, Field, Btn, ErrorBox, FootLink } from './auth/authScreen'
+import { AuthFrame, Title, Message, Label, Field, Btn, ErrorBox, FootLink } from './auth/authScreen'
 
 export function ResetPasswordPage() {
-  const [params] = useSearchParams()
   const navigate = useNavigate()
-  const token = params.get('token') ?? ''
+  // Supabase's recovery link signs the user in. An expired link doesn't, but someone may already be signed in here:
+  // then the form would change that account's password, so a link error always stops it.
+  const [linkOk, setLinkOk] = useState(!authLinkError)
+  useEffect(() => {
+    void supabase.auth.getSession().then(({ data }) => { if (!data.session) setLinkOk(false) })
+  }, [])
 
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -22,7 +26,9 @@ export function ResetPasswordPage() {
     setLoading(true)
     setError('')
     try {
-      await api.post('/auth/reset-password', { token, password })
+      const { error } = await supabase.auth.updateUser({ password })
+      if (error) throw error
+      await supabase.auth.signOut() // everywhere, so an old password can't keep anyone in
       setDone(true)
     } catch (err) {
       setError(errorMessage(err, 'This reset link is invalid or has expired.'))
@@ -31,32 +37,27 @@ export function ResetPasswordPage() {
     }
   }
 
-  if (!token) return (
-    <Wrap>
-      <Card>
-        <Title>Link is incomplete</Title>
-        <Message>This reset link is missing its token. Request a fresh one and try again.</Message>
+  if (!linkOk && !done) return (
+    <AuthFrame>
+        <Title>This link doesn’t work any more</Title>
+        <Message>Reset links work once and expire soon after they are sent. Request a new one and open it from the email.</Message>
         <FootLink><Link to="/forgot-password">Request a new link</Link></FootLink>
-      </Card>
-    </Wrap>
+      </AuthFrame>
   )
 
   if (done) return (
-    <Wrap>
-      <Card>
+    <AuthFrame>
         <Title>Password updated</Title>
         <Message>
-          Your password has been changed and every other session has been signed out.
+          Your password has been changed and you are signed out everywhere, including the phone.
           Sign in with your new password.
         </Message>
         <Btn onClick={() => navigate('/login')}>Go to sign in</Btn>
-      </Card>
-    </Wrap>
+      </AuthFrame>
   )
 
   return (
-    <Wrap>
-      <Card>
+    <AuthFrame>
         <Title>Choose a new password</Title>
         <Message>Pick something at least 8 characters long.</Message>
         <form onSubmit={submit}>
@@ -84,7 +85,6 @@ export function ResetPasswordPage() {
           </Btn>
         </form>
         <FootLink><Link to="/forgot-password">Request a new link</Link></FootLink>
-      </Card>
-    </Wrap>
+      </AuthFrame>
   )
 }

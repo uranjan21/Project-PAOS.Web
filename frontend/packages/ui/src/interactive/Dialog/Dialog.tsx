@@ -77,12 +77,10 @@ const Surface = styled.div<{ $size: DialogSize }>`
    * entirely. Identical bug to the one fixed in Popover and Select; every
    * floating overlay surface now reads the same glass tokens. (2026-08-06)
    */
-  background: ${({ theme }) => theme.glass.background};
-  backdrop-filter: ${({ theme }) => theme.glass.thick};
-  -webkit-backdrop-filter: ${({ theme }) => theme.glass.thick};
+  background: ${({ theme }) => theme.color.sheet};
   color: ${({ theme }) => theme.color.cardForeground};
   border-radius: ${({ theme }) => theme.radii.xl};
-  border: 1px solid ${({ theme }) => theme.mode === 'dark' ? theme.glass.borderStrong : theme.color.border};
+  border: 1px solid ${({ theme }) => theme.color.border};
   box-shadow: ${({ theme }) => theme.elevation[4]};
   outline: none;
   overflow: hidden;
@@ -90,8 +88,7 @@ const Surface = styled.div<{ $size: DialogSize }>`
 `;
 
 const Header = styled.div`
-  padding: ${({ theme }) => `${theme.spacing[4]} ${theme.spacing[5]} ${theme.spacing[3.5]}`};
-  border-bottom: 1px solid ${({ theme }) => theme.color.border};
+  padding: ${({ theme }) => `${theme.spacing[5]} ${theme.spacing[5]} ${theme.spacing[3]}`};
   display: flex;
   align-items: flex-start;
   gap: ${({ theme }) => `${theme.spacing[3]}`};

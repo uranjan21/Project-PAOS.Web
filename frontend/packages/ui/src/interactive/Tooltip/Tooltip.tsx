@@ -42,7 +42,7 @@ const TooltipBox = styled.div<{ $side: TooltipSide; $top: number; $left: number 
   background: ${({ theme }) => theme.color.foreground};
   color: ${({ theme }) => theme.color.background};
   padding: ${({ theme }) => `${theme.spacing[1]} ${theme.spacing[3]}`};
-  border-radius: ${({ theme }) => theme.radii.md};
+  border-radius: ${({ theme }) => theme.radii.sm};
   font-size: ${({ theme }) => theme.typography.fontSize.xs};
   font-weight: ${({ theme }) => theme.typography.fontWeight.medium};
   line-height: ${({ theme }) => theme.typography.lineHeight.snug};
@@ -50,7 +50,6 @@ const TooltipBox = styled.div<{ $side: TooltipSide; $top: number; $left: number 
   pointer-events: none;
   /* Was shadow.md — the only floating surface still on the legacy shadow
      scale while Popover/Select sit on elevation. */
-  box-shadow: ${({ theme }) => theme.elevation[2]};
   animation: ${fadeIn} ${({ theme }) => theme.motion.duration.fast} ${({ theme }) => theme.motion.easing.enter};
   ${({ $side }) => {
     const tx = $side === 'left' ? '-100%' : $side === 'right' ? '0' : '-50%';

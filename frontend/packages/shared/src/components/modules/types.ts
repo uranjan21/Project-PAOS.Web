@@ -7,7 +7,7 @@
  * which `useModulePalette` resolves against the active theme, so a page
  * definition is data and stays palette-agnostic.
  *
- * Faithful port of `PAGES` + `buildModules` in `Control Tower Redesign.dc.html`,
+ * Faithful port of `PAGES` + `buildModules` in `PAOS Redesign.dc.html`,
  * plus three kinds the canvas draws by hand on its hand-designed pages rather
  * than declaring in `PAGES`: `hero`, `meters` and `agenda`.
  */

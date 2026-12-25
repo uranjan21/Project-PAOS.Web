@@ -109,7 +109,7 @@ const ItemButton = styled.button<{ $destructive: boolean; $disabled: boolean }>`
   outline: none;
 
   &:hover:not(:disabled), &:focus-visible {
-    background: ${({ theme, $destructive }) => $destructive ? theme.color.destructive + '15' : theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)'};
+    background: ${({ theme, $destructive }) => $destructive ? theme.color.destructive + '15' : theme.color.sage};
   }
 
   & > svg { width: 16px; height: 16px; flex-shrink: 0; }
